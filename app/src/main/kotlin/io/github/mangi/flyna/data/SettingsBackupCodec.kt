@@ -36,6 +36,7 @@ internal data class FlynaBackupPayload(
         val radiusDp: Int = RadialMenuSettings().radiusDp,
         val ringGapDp: Int = RadialMenuSettings().ringGapDp,
         val ringCount: Int = RadialMenuSettings().ringCount,
+        val itemGapDp: Int = RadialMenuSettings().itemGapDp,
     )
 
     @Serializable
@@ -95,6 +96,7 @@ internal object SettingsBackupCodec {
                             radiusDp = radial.radiusDp,
                             ringGapDp = radial.ringGapDp,
                             ringCount = radial.ringCount,
+                            itemGapDp = radial.itemGapDp,
                         )
                     },
                     enabled = settings.enabled,
@@ -149,6 +151,7 @@ internal object SettingsBackupCodec {
                     radiusDp = m.radialMenu.radiusDp,
                     ringGapDp = m.radialMenu.ringGapDp,
                     ringCount = m.radialMenu.ringCount,
+                    itemGapDp = m.radialMenu.itemGapDp,
                 ).sanitized(),
                 enabled = m.enabled,
                 leftCornerEnabled = if (bothDisabled) true else m.leftCornerEnabled,

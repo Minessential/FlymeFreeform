@@ -29,6 +29,7 @@ internal object ModulePreferences {
     const val KEY_RADIAL_RADIUS_DP = "radial_radius_dp_v2"
     const val KEY_RADIAL_RING_GAP_DP = "radial_ring_gap_dp_v2"
     const val KEY_RADIAL_RING_COUNT = "radial_ring_count_v2"
+    const val KEY_RADIAL_ITEM_GAP_DP = "radial_item_gap_dp_v2"
     const val DEFAULT_ENABLED = false
     const val DEFAULT_CORNER_ENABLED = true
     const val DEFAULT_CORNER_ARC_LENGTH_DP = 84

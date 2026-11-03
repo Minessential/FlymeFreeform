@@ -21,7 +21,7 @@ class AppCatalogSnapshotTest {
         val radial = requested.radialMenu
         for (changed in listOf(
             radial.copy(iconSizeDp = 48), radial.copy(radiusDp = 300),
-            radial.copy(ringGapDp = 24), radial.copy(ringCount = 2),
+            radial.copy(ringGapDp = 24), radial.copy(ringCount = 2), radial.copy(itemGapDp = 4),
         )) {
             assertFalse(completed.matches(requested.copy(radialMenu = changed), 400))
         }

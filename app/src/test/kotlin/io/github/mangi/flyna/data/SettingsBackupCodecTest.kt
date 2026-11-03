@@ -26,7 +26,7 @@ class SettingsBackupCodecTest {
             blurEnabled = false,
         )
         val settings = ModuleSettingsSnapshot(
-            radialMenu = io.github.mangi.flyna.config.RadialMenuSettings(56, 350, 24, 3),
+            radialMenu = io.github.mangi.flyna.config.RadialMenuSettings(56, 350, 24, 3, 20),
             enabled = true,
             leftCornerEnabled = false,
             rightCornerEnabled = true,
@@ -110,12 +110,19 @@ class SettingsBackupCodecTest {
 
     @Test
     fun radialSettingsSanitizeOnBackupDecodeAndEncode() {
-        val invalid = io.github.mangi.flyna.config.RadialMenuSettings(100, -1, 100, 0)
+        val invalid = io.github.mangi.flyna.config.RadialMenuSettings(100, -1, 100, 0, 100)
         val settings = ModuleSettingsSnapshot(radialMenu = invalid)
         val encoded = SettingsBackupCodec.encode(ThemeConfig(), settings)
         assertEquals(invalid.sanitized(), requireNotNull(SettingsBackupCodec.decode(encoded)).moduleSettings?.radialMenu)
-        val raw = """{"module":{"radialMenu":{"iconSizeDp":100,"radiusDp":-1,"ringGapDp":100,"ringCount":0}}}"""
+        val raw = """{"module":{"radialMenu":{"iconSizeDp":100,"radiusDp":-1,"ringGapDp":100,"ringCount":0,"itemGapDp":100}}}"""
         assertEquals(invalid.sanitized(), requireNotNull(SettingsBackupCodec.decode(raw)).moduleSettings?.radialMenu)
+    }
+
+    @Test
+    fun radialBackupWithoutItemGapUsesZero() {
+        val raw = """{"module":{"radialMenu":{"iconSizeDp":48,"radiusDp":300,"ringGapDp":16,"ringCount":2}}}"""
+        val radial = requireNotNull(SettingsBackupCodec.decode(raw)).moduleSettings?.radialMenu
+        assertEquals(io.github.mangi.flyna.config.RadialMenuSettings(48, 300, 16, 2, 0), radial)
     }
 
     @Test

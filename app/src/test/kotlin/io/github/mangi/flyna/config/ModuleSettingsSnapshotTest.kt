@@ -152,12 +152,12 @@ class ModuleSettingsSnapshotTest {
     @Test
     fun radialMenuSettingsRoundTripAndSanitize() {
         val preferences = InMemoryPreferences()
-        val radial = RadialMenuSettings(56, 350, 24, 3)
+        val radial = RadialMenuSettings(56, 350, 24, 3, 20)
         val expected = ModuleSettingsSnapshot(radialMenu = radial)
         expected.writeTo(preferences.edit()).commit()
         assertEquals(expected, ModuleSettingsSnapshot.readFrom(preferences))
         assertEquals(RadialMenuSettings(), ModuleSettingsSnapshot.readFrom(InMemoryPreferences()).radialMenu)
-        val invalid = RadialMenuSettings(100, -5, -1, 0)
+        val invalid = RadialMenuSettings(100, -5, -1, 0, 100)
         expected.copy(radialMenu = invalid).writeTo(preferences.edit()).commit()
         assertEquals(invalid.sanitized(), ModuleSettingsSnapshot.readFrom(preferences).radialMenu)
         val raw = InMemoryPreferences(
@@ -165,6 +165,7 @@ class ModuleSettingsSnapshotTest {
             ModulePreferences.KEY_RADIAL_RADIUS_DP to -5,
             ModulePreferences.KEY_RADIAL_RING_GAP_DP to -1,
             ModulePreferences.KEY_RADIAL_RING_COUNT to 0,
+            ModulePreferences.KEY_RADIAL_ITEM_GAP_DP to 100,
         )
         assertEquals(invalid.sanitized(), ModuleSettingsSnapshot.readFrom(raw).radialMenu)
     }

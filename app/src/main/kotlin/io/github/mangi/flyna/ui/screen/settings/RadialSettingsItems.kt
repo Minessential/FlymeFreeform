@@ -63,6 +63,12 @@ internal fun radialSettingsItems(
             0..RadialMenuSettings.MAX_GAP_DP,
         ) { settings, value -> settings.copy(ringGapDp = value) },
         RadialSettingSpec(
+            stringResource(R.string.radial_item_gap_title),
+            stringResource(R.string.radial_item_gap_summary),
+            confirmed.itemGapDp,
+            0..RadialMenuSettings.MAX_GAP_DP,
+        ) { settings, value -> settings.copy(itemGapDp = value) },
+        RadialSettingSpec(
             stringResource(R.string.radial_ring_count_title),
             stringResource(R.string.radial_ring_count_summary, shown.ringCount, shown.maxRingCount()),
             confirmed.ringCount,

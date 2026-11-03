@@ -1,14 +1,14 @@
 # 扇形尺寸与圆形图标
 
-扇形采用设置驱动的多圈布局；设置页提供图标尺寸、扇形半径、圈间距和圈数，并共用实际菜单的几何模型显示实时示例和容量。圆形塑形保持不变。
+扇形采用设置驱动的多圈布局；设置页提供图标尺寸、扇形半径、圈间距、同圈图标间距和圈数，并共用实际菜单的几何模型显示实时示例和容量。圆形塑形保持不变。
 
 ## 尺寸规则
 
-默认图标直径 44dp、扇形外缘半径 272dp、圈间净距 12dp、1 圈。图标范围 24～72dp，圈间距 0～48dp。单侧选中描边预算为 3.25dp，外缘留白 4dp。`RadialMenuSettings` 清理输入，并按 `maximumWindowMetrics` 的物理短边（像素除 density 后向下取整）限制半径。最小半径为 `ceil((icon/2 + 3.25)*(1+√2)+4)`；短边更小时取短边。
+默认图标直径 44dp、扇形外缘半径 272dp、圈间净距 12dp、1 圈。图标范围 24～72dp，圈间距和同圈图标间距均为 0～48dp，同圈间距默认 0dp。单侧选中描边预算为 3.25dp，外缘留白 4dp。`RadialMenuSettings` 清理输入，并按 `maximumWindowMetrics` 的物理短边（像素除 density 后向下取整）限制半径。最小半径为 `ceil((icon/2 + 3.25)*(1+√2)+4)`；短边更小时取短边。
 
-令 `extent = icon/2 + 3.25`，`pitch = icon + 6.5 + ringGap`。首圈圆心半径为 `radiusDp - extent - 4`，以后每圈递减一个 pitch。圈数上限为 `max(1, floor((radiusDp - extent - 4 - √2*extent)/pitch)+1)`。各圈边缘角为 `asin(min(1, extent/radius))`；可用角跨度为 `max(0, π/2 - 2*edgeAngle)`。以含描边的弦长预算计算角步长 `2*asin(min(1, extent/radius))`，容量为 `max(1, floor(span/step + 1e-5)+1)`。
+令 `extent = icon/2 + 3.25`，`pitch = icon + 6.5 + ringGap`。首圈圆心半径为 `radiusDp - extent - 4`，以后每圈递减一个 pitch。圈数上限为 `max(1, floor((radiusDp - extent - 4 - √2*extent)/pitch)+1)`。各圈边缘角为 `asin(min(1, extent/radius))`；可用角跨度为 `max(0, π/2 - 2*edgeAngle)`。以含描边的弦长预算计算角步长 `2*asin(min(1, (extent + itemGapDp/2)/radius))`，容量为 `max(1, floor(span/step + 1e-5)+1)`。
 
-总容量为各圈容量之和，预留一个“更多”，可固定容量为总容量减一。条目从外圈向内圈分配，同圈按可用角范围均布，左右镜像；最外圈靠底边的槽被移动到列表末尾给“更多”。降低容量只减少显示项，不删除存储顺序；恢复容量后其余项恢复显示。默认仍可固定六项。
+总容量为各圈容量之和，预留一个“更多”，可固定容量为总容量减一。条目从外圈向内圈分配，同圈保持固定弦长并居中：`start = edgeAngle + (span - (count-1)*itemAngle)/2`，相邻项角差固定为 itemAngle，单项位于 45°；同圈间距变化即使尚未改变容量也会改变实际位置，左右镜像；最外圈靠底边的槽被移动到列表末尾给“更多”。降低容量只减少显示项，不删除存储顺序；恢复容量后其余项恢复显示。默认仍可固定六项。
 
 `RadialIconGeometry` 只做 dp→像素与安全区拟合：`unit = density * min(1, safeWidth/(radiusDp*density), safeHeight/(radiusDp*density))`，不再乘窗口比例。每圈半径分别像素化；图标直径为 `iconSizeDp*unit`，选中进入/保持距离分别为图标直径的 0.65/0.8。绘制动画从每个 `layout.itemCenters` 的逐圈终点变换，命中使用同一组中心。更大屏幕不会自动放大固定 dp 图标。
 

@@ -9,12 +9,14 @@ internal data class RadialMenuSettings(
     val radiusDp: Int = 272,
     val ringGapDp: Int = 12,
     val ringCount: Int = 1,
+    val itemGapDp: Int = 0,
 ) {
     fun sanitized(): RadialMenuSettings = copy(
         iconSizeDp = iconSizeDp.coerceIn(MIN_ICON_DP, MAX_ICON_DP),
         radiusDp = radiusDp.coerceAtLeast(1),
         ringGapDp = ringGapDp.coerceIn(0, MAX_GAP_DP),
         ringCount = ringCount.coerceAtLeast(1),
+        itemGapDp = itemGapDp.coerceIn(0, MAX_GAP_DP),
     )
 
     fun minimumRadiusDp(): Int =

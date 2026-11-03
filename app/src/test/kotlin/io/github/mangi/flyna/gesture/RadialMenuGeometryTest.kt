@@ -23,6 +23,46 @@ class RadialMenuGeometryTest {
         assertTrue(capacity(radius = 400) > capacity(radius = 200))
         assertTrue(capacity(gap = 0) > capacity(gap = 48))
         assertTrue(capacity(rings = 3) > capacity(rings = 1))
+        assertTrue(
+            RadialMenuGeometry.calculate(RadialMenuSettings(itemGapDp = 0), 400).capacity >
+                RadialMenuGeometry.calculate(RadialMenuSettings(itemGapDp = 48), 400).capacity,
+        )
+    }
+
+    @Test
+    fun sameRingGapChangesPositionsEvenBeforeCapacityChanges() {
+        val compact = RadialMenuGeometry.calculate(RadialMenuSettings(itemGapDp = 0), 400)
+        val spaced = RadialMenuGeometry.calculate(RadialMenuSettings(itemGapDp = 4), 400)
+        assertEquals(compact.capacity, spaced.capacity)
+        assertTrue(spaced.rings.first().itemAngle > compact.rings.first().itemAngle)
+        val compactLayout = RadialGeometry.layout(CornerSide.Left, 400f, 890f,
+            compact.rings.first().radius, compact.capacity, rings = compact.rings)
+        val spacedLayout = RadialGeometry.layout(CornerSide.Left, 400f, 890f,
+            spaced.rings.first().radius, spaced.capacity, rings = spaced.rings)
+        val first = spacedLayout.itemCenters[0]
+        val second = spacedLayout.itemCenters[1]
+        val diameterWithPadding = spaced.settings.iconSizeDp + 2f * RadialMenuSettings.ITEM_PADDING_DP
+        assertEquals(4f, hypot(first.x - second.x, first.y - second.y) - diameterWithPadding, 0.001f)
+        assertTrue(hypot(first.x - compactLayout.itemCenters[0].x,
+            first.y - compactLayout.itemCenters[0].y) > 0.1f)
+    }
+
+    @Test
+    fun itemGapIsSanitizedAndPartialRingIsCenteredAtFixedChordLength() {
+        assertEquals(0, RadialMenuSettings(itemGapDp = -1).sanitized().itemGapDp)
+        assertEquals(48, RadialMenuSettings(itemGapDp = 100).sanitized().itemGapDp)
+        val menu = RadialMenuGeometry.calculate(RadialMenuSettings(itemGapDp = 12), 400)
+        val ring = menu.rings.first()
+        for (side in CornerSide.entries) {
+            val layout = RadialGeometry.layout(side, 400f, 890f, ring.radius, 3, rings = menu.rings)
+            val angles = layout.itemCenters.map { center ->
+                val dx = kotlin.math.abs(center.x - layout.origin.x)
+                kotlin.math.atan2(layout.origin.y - center.y, dx)
+            }.sorted()
+            assertEquals(kotlin.math.PI.toFloat() / 4f, (angles.first() + angles.last()) / 2f, 0.001f)
+            assertEquals(ring.itemAngle, angles[1] - angles[0], 0.001f)
+            assertEquals(ring.itemAngle, angles[2] - angles[1], 0.001f)
+        }
     }
 
     @Test
