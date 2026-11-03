@@ -6,6 +6,7 @@ import android.os.Message
 import android.os.Messenger
 import io.github.mangi.flyna.BuildConfig
 import io.github.mangi.flyna.apps.SelectableEntry
+import io.github.mangi.flyna.apps.AppShortcutSource
 import io.github.mangi.flyna.config.PinnedTarget
 import io.github.mangi.flyna.config.PinnedTargetCodec
 
@@ -35,6 +36,8 @@ internal object SidebarEntryProtocol {
     private const val PACKAGE = "package"
     private const val ICON = "icon"
     private const val BADGE = "badge"
+    const val SHORTCUT_ACTIVITY = "shortcutActivity"
+    const val SHORTCUT_USER = "shortcutUser"
     const val TIMEOUT_MS = 7_000L
     const val MAX_ENTRIES = 256
     const val ICON_SIZE = 96
@@ -54,6 +57,10 @@ internal object SidebarEntryProtocol {
         data.putString(PACKAGE, entry.packageName.take(256))
         data.putParcelable(ICON, entry.icon)
         entry.badge?.let { data.putParcelable(BADGE, it) }
+        entry.shortcutSource?.let {
+            data.putString(SHORTCUT_ACTIVITY, it.className)
+            data.putInt(SHORTCUT_USER, it.userId)
+        }
     }
 
     fun readEntry(data: Bundle, userId: Int): SelectableEntry? {
@@ -67,8 +74,25 @@ internal object SidebarEntryProtocol {
                 ?.takeIf { validIcon(it) && it.width == icon.width && it.height == icon.height }
                 ?: return null
         } else null
-        return SelectableEntry(target, label, pkg, icon, badge)
+        if (!isShortcutMetadataValid(target, pkg, data.containsKey(SHORTCUT_ACTIVITY), data.containsKey(SHORTCUT_USER),
+                data.getString(SHORTCUT_ACTIVITY), data.getInt(SHORTCUT_USER, -1))) return null
+        val shortcutSource = if (data.containsKey(SHORTCUT_ACTIVITY) || data.containsKey(SHORTCUT_USER)) {
+            AppShortcutSource.forClone(target, pkg, data.getString(SHORTCUT_ACTIVITY), data.getInt(SHORTCUT_USER, -1))
+                ?: return null
+        } else null
+        return SelectableEntry(target, label, pkg, icon, badge, shortcutSource)
     }
+
+    /** 纯值校验供协议边界测试；缺失的旧元数据不能禁用目录启动。 */
+    fun isShortcutMetadataValid(
+        target: PinnedTarget.Sidebar,
+        packageName: String,
+        hasActivity: Boolean,
+        hasUser: Boolean,
+        activity: String?,
+        userId: Int,
+    ): Boolean = (!hasActivity && !hasUser) ||
+        AppShortcutSource.forClone(target, packageName, activity, userId) != null
 
     private fun validIcon(bitmap: Bitmap): Boolean =
         !bitmap.isRecycled && bitmap.width in 1..ICON_SIZE && bitmap.height in 1..ICON_SIZE &&

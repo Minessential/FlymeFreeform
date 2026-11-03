@@ -42,6 +42,7 @@ internal data class FlynaBackupPayload(
     @Serializable
     data class ModuleBackup(
         val radialMenu: RadialMenuBackup = RadialMenuBackup(),
+        val shortcutHoverDelayMs: Int = ModulePreferences.DEFAULT_SHORTCUT_HOVER_DELAY_MS,
         val enabled: Boolean = ModulePreferences.DEFAULT_ENABLED,
         val leftCornerEnabled: Boolean = ModulePreferences.DEFAULT_CORNER_ENABLED,
         val rightCornerEnabled: Boolean = ModulePreferences.DEFAULT_CORNER_ENABLED,
@@ -99,6 +100,7 @@ internal object SettingsBackupCodec {
                             itemGapDp = radial.itemGapDp,
                         )
                     },
+                    shortcutHoverDelayMs = ModulePreferences.coerceShortcutHoverDelayMs(settings.shortcutHoverDelayMs),
                     enabled = settings.enabled,
                     leftCornerEnabled = settings.leftCornerEnabled,
                     rightCornerEnabled = settings.rightCornerEnabled,
@@ -153,6 +155,7 @@ internal object SettingsBackupCodec {
                     ringCount = m.radialMenu.ringCount,
                     itemGapDp = m.radialMenu.itemGapDp,
                 ).sanitized(),
+                shortcutHoverDelayMs = ModulePreferences.coerceShortcutHoverDelayMs(m.shortcutHoverDelayMs),
                 enabled = m.enabled,
                 leftCornerEnabled = if (bothDisabled) true else m.leftCornerEnabled,
                 rightCornerEnabled = if (bothDisabled) true else m.rightCornerEnabled,

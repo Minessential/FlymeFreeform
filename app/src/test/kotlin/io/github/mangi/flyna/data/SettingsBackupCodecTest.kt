@@ -28,6 +28,7 @@ class SettingsBackupCodecTest {
         val settings = ModuleSettingsSnapshot(
             radialMenu = io.github.mangi.flyna.config.RadialMenuSettings(56, 350, 24, 3, 20),
             enabled = true,
+            shortcutHoverDelayMs = 850,
             leftCornerEnabled = false,
             rightCornerEnabled = true,
             cornerArcLengthDp = 120,
@@ -88,6 +89,7 @@ class SettingsBackupCodecTest {
         assertEquals(ModulePreferences.MIN_CORNER_ARC_WIDTH_DP, module.cornerArcWidthDp)
         assertEquals(OutsideTapCloseMode.Disabled, module.outsideTapCloseMode)
         assertEquals(io.github.mangi.flyna.config.RadialMenuSettings(), module.radialMenu)
+        assertEquals(550, module.shortcutHoverDelayMs)
         assertEquals(false, module.preventMistouchInLandscape)
         assertEquals(false, module.preventMistouchInGameMode)
     }
@@ -123,6 +125,16 @@ class SettingsBackupCodecTest {
         val raw = """{"module":{"radialMenu":{"iconSizeDp":48,"radiusDp":300,"ringGapDp":16,"ringCount":2}}}"""
         val radial = requireNotNull(SettingsBackupCodec.decode(raw)).moduleSettings?.radialMenu
         assertEquals(io.github.mangi.flyna.config.RadialMenuSettings(48, 300, 16, 2, 0), radial)
+    }
+
+    @Test
+    fun hoverDelayIsClampedWhenBackupIsReadOrWritten() {
+        for ((value, expected) in listOf(-1 to 100, 777 to 777, Int.MAX_VALUE to 2000)) {
+            val raw = """{"module":{"shortcutHoverDelayMs":$value}}"""
+            assertEquals(expected, requireNotNull(SettingsBackupCodec.decode(raw)).moduleSettings?.shortcutHoverDelayMs)
+            val encoded = SettingsBackupCodec.encode(ThemeConfig(), ModuleSettingsSnapshot(shortcutHoverDelayMs = value))
+            assertEquals(expected, requireNotNull(SettingsBackupCodec.decode(encoded)).moduleSettings?.shortcutHoverDelayMs)
+        }
     }
 
     @Test

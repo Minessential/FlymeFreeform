@@ -52,6 +52,13 @@ internal class ColorOsFreeformCoordinator(
         )
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val launcher = ColorOsFreeformLauncher(context)
+    private val shortcuts = ColorOsAppShortcuts(context)
+    // 查询与目录队列隔离，悬停不能挤掉最新的目录或布局更新。
+    private val shortcutExecutor = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(1),
+        { task -> Thread(task, "Flyna-Shortcuts") },
+        ThreadPoolExecutor.DiscardOldestPolicy(),
+    )
     private val sidebar = ColorOsSidebarClient(context, handler, logger)
     private val appCatalog =
         ColorOsAppCatalog(context, catalogExecutor, logger) { snapshot ->
@@ -310,6 +317,7 @@ internal class ColorOsFreeformCoordinator(
             view.begin(
                 side = side,
                 catalog = catalogSnapshot,
+                shortcutHoverDelayMs = lastSettings.shortcutHoverDelayMs,
                 x = x,
                 y = y,
             )
@@ -359,6 +367,38 @@ internal class ColorOsFreeformCoordinator(
         removeOverlay()
         handler.post {
             if (generation == pointerGeneration) launchCommittedEntry(entry, side)
+        }
+    }
+
+    override fun onShortcutsRequested(entry: RadialEntry, onResult: (List<AppShortcut>) -> Unit) {
+        val source = entry.shortcutSource ?: run {
+            onResult(emptyList())
+            return
+        }
+        val view = overlay ?: return
+        val generation = pointerGeneration
+        shortcutExecutor.execute {
+            val result = shortcuts.forActivity(source)
+            handler.post {
+                if (generation == pointerGeneration && overlay === view && isGestureEnvironmentAllowed()) onResult(result)
+            }
+        }
+    }
+
+    override fun onShortcutCommitted(shortcut: AppShortcut) {
+        val launchGeneration = ++entryLaunchGeneration
+        entryCatalog.cancelLaunch()
+        val generation = pointerGeneration
+        // 释放当前识别会话；不把一个已抬起的快捷操作当作普通径向提交。
+        inputEndpoint.release()
+        removeOverlay()
+        handler.post {
+            if (generation != pointerGeneration || launchGeneration != entryLaunchGeneration || !isGestureEnvironmentAllowed()) return@post
+            when (val result = launcher.launch(shortcut)) {
+                FreeformLaunchResult.Started -> Unit
+                FreeformLaunchResult.TargetUnavailable -> logger(Log.WARN, "FREEFORM_SHORTCUT_TARGET_UNAVAILABLE", null)
+                is FreeformLaunchResult.Failed -> logger(Log.WARN, result.diagnosticCode, result.cause)
+            }
         }
     }
 

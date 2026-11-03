@@ -30,6 +30,11 @@ internal object ModulePreferences {
     const val KEY_RADIAL_RING_GAP_DP = "radial_ring_gap_dp_v2"
     const val KEY_RADIAL_RING_COUNT = "radial_ring_count_v2"
     const val KEY_RADIAL_ITEM_GAP_DP = "radial_item_gap_dp_v2"
+    const val KEY_SHORTCUT_HOVER_DELAY_MS = "shortcut_hover_delay_ms"
+    const val DEFAULT_SHORTCUT_HOVER_DELAY_MS = 550
+    const val MIN_SHORTCUT_HOVER_DELAY_MS = 100
+    const val MAX_SHORTCUT_HOVER_DELAY_MS = 2000
+    const val SHORTCUT_HOVER_DELAY_STEP_MS = 50
     const val DEFAULT_ENABLED = false
     const val DEFAULT_CORNER_ENABLED = true
     const val DEFAULT_CORNER_ARC_LENGTH_DP = 84
@@ -44,6 +49,9 @@ internal object ModulePreferences {
     const val MAX_CORNER_ARC_WIDTH_DP = 24
     // 仅供无显示环境的纯目录调用回退；界面与 Hook 按布局计算容量。
     const val FALLBACK_PINNED_CAPACITY = 6
+
+    fun coerceShortcutHoverDelayMs(value: Int): Int =
+        value.coerceIn(MIN_SHORTCUT_HOVER_DELAY_MS, MAX_SHORTCUT_HOVER_DELAY_MS)
 
     fun coerceCornerArcLengthDp(value: Int): Int =
         value.coerceIn(MIN_CORNER_ARC_LENGTH_DP, MAX_CORNER_ARC_LENGTH_DP)

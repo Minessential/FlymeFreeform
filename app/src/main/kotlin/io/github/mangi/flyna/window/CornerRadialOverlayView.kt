@@ -37,12 +37,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.mangi.flyna.config.PinnedTarget
+import io.github.mangi.flyna.config.ModulePreferences
+import io.github.mangi.flyna.platform.coloros.AppShortcut
 import io.github.mangi.flyna.gesture.CornerSide
 import io.github.mangi.flyna.gesture.RadialGeometry
 import io.github.mangi.flyna.gesture.RadialLayout
 import io.github.mangi.flyna.platform.coloros.AppCatalogSnapshot
 import io.github.mangi.flyna.platform.coloros.RadialEntry
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -54,6 +57,10 @@ internal class CornerRadialOverlayView(
 ) : FrameLayout(context) {
     interface Listener {
         fun onEntryCommitted(entry: RadialEntry, side: CornerSide)
+
+        fun onShortcutsRequested(entry: RadialEntry, onResult: (List<AppShortcut>) -> Unit)
+
+        fun onShortcutCommitted(shortcut: AppShortcut)
 
         fun onMorePanelRequested()
 
@@ -77,6 +84,13 @@ internal class CornerRadialOverlayView(
     private var latestX = 0f
     private var latestY = 0f
     private var selectedIndex: Int? = null
+    private data class ShortcutMenu(val index: Int, val bounds: ShortcutMenuBounds, val shortcuts: List<AppShortcut>)
+    private var shortcutMenuState: ShortcutMenu? = null
+    private var shortcutRow: Int? = null
+    private var shortcutHoverDelayMs = ModulePreferences.DEFAULT_SHORTCUT_HOVER_DELAY_MS
+    private var selectionRevision = 0L
+    private val hoverTimeout = Runnable(::showShortcutsForSelection)
+    private var pendingShortcut: AppShortcut? = null
 
     private var animationsEnabled = ValueAnimator.areAnimatorsEnabled()
     private var panelMode = false
@@ -118,12 +132,16 @@ internal class CornerRadialOverlayView(
     fun begin(
         side: CornerSide,
         catalog: AppCatalogSnapshot,
+        shortcutHoverDelayMs: Int,
         x: Float,
         y: Float,
     ) {
         check(!isAttachedToWindow) { "Overlay must be initialized before it is attached" }
         this.side = side
         this.catalog = catalog
+        clearShortcutMenu()
+        pendingShortcut = null
+        this.shortcutHoverDelayMs = ModulePreferences.coerceShortcutHoverDelayMs(shortcutHoverDelayMs)
         colors = RadialOverlayColors.resolve(resources.configuration)
         animationsEnabled = ValueAnimator.areAnimatorsEnabled()
         latestX = x
@@ -188,11 +206,41 @@ internal class CornerRadialOverlayView(
         if (panelMode || dismissing) return selectedIndex
         removeCallbacks(timeout)
         postDelayed(timeout, GESTURE_TIMEOUT_MS)
+        val menu = shortcutMenuState
+        if (menu != null) {
+            shortcutRow = menu.bounds.rowAt(x, y)
+            radialCanvas.invalidate()
+            if (shortcutRow != null) return selectedIndex
+            val icon = layout.itemCenters.getOrNull(menu.index)
+            if (icon != null && x >= minOf(icon.x, menu.bounds.left) && x <= maxOf(icon.x, menu.bounds.right) &&
+                y >= minOf(icon.y, menu.bounds.top) && y <= maxOf(icon.y, menu.bounds.bottom)) return selectedIndex
+            val next = radialSelection(x, y)
+            if (next == null || next == menu.index) return selectedIndex
+            clearShortcutMenu()
+        }
         updateGestureFromLatestPoint()
         return selectedIndex
     }
 
     fun finishGesture() {
+        val menu = shortcutMenuState
+        if (menu != null) {
+            val shortcut = menu.bounds.rowAt(latestX, latestY)?.let(menu.shortcuts::getOrNull)
+            if (shortcut != null) {
+                pendingShortcut = shortcut
+                dismissAnimated()
+            } else {
+                val icon = layout.itemCenters.getOrNull(menu.index)
+                if (icon != null && hypot(latestX - icon.x, latestY - icon.y) <=
+                    (metrics?.radial?.selectionKeepRadius ?: 0f)) {
+                    val entry = catalog.radialApps.getOrNull(menu.index)
+                    if (entry != null) {
+                        if (entry.target is PinnedTarget.App) commitImmediateAndFade(entry) else dismissAnimated(entry)
+                    } else dismissAnimated()
+                } else dismissAnimated()
+            }
+            return
+        }
         val selection = selectedIndex
         when {
             selection == null -> dismissAnimated()
@@ -209,12 +257,15 @@ internal class CornerRadialOverlayView(
     }
 
     fun cancelGesture() {
+        pendingShortcut = null
+        clearShortcutMenu()
         dismissAnimated()
     }
 
     fun dismissAnimated() = dismissAnimated(pendingCommit = null)
 
     fun showBuiltInMorePanel() {
+        clearShortcutMenu()
         if (disposed || !isAttachedToWindow) return
         backdropOnly = false
         panelMode = true
@@ -304,6 +355,8 @@ internal class CornerRadialOverlayView(
     }
 
     fun disposeOverlay(): Throwable? {
+        clearShortcutMenu()
+        pendingShortcut = null
         if (disposed) return null
         disposed = true
         stopFrameLoop()
@@ -335,6 +388,8 @@ internal class CornerRadialOverlayView(
     }
 
     override fun onDetachedFromWindow() {
+        clearShortcutMenu()
+        pendingShortcut = null
         disposeOverlay()
         super.onDetachedFromWindow()
     }
@@ -414,6 +469,10 @@ internal class CornerRadialOverlayView(
         safeInsets: OverlaySafeInsets,
     ) {
         if (requestedWidth <= 0 || requestedHeight <= 0 || disposed) return
+        clearShortcutMenu()
+        if (!dismissing && catalog.radialApps.getOrNull(selectedIndex ?: -1)?.shortcutSource != null) {
+            postDelayed(hoverTimeout, shortcutHoverDelayMs.toLong())
+        }
         val radialInsets = currentRadialInsets()
         val safeWidth = (requestedWidth - radialInsets.left - radialInsets.right).coerceAtLeast(1f)
         val safeHeight = (requestedHeight - radialInsets.top - radialInsets.bottom).coerceAtLeast(1f)
@@ -451,17 +510,13 @@ internal class CornerRadialOverlayView(
     private fun updateGestureFromLatestPoint() {
         val currentMetrics = metrics ?: return
         if (layout.itemCenters.isEmpty()) return
-        val next =
-            RadialGeometry.selection(
-                layout = layout,
-                x = latestX,
-                y = latestY,
-                previous = selectedIndex,
-                enterRadius = currentMetrics.radial.selectionEnterRadius,
-                keepRadius = currentMetrics.radial.selectionKeepRadius,
-            )
+        val next = radialSelection(latestX, latestY)
         if (next == selectedIndex) return
+        clearShortcutMenu()
         selectedIndex = next
+        if (!dismissing && next != null && catalog.radialApps.getOrNull(next)?.shortcutSource != null) {
+            postDelayed(hoverTimeout, shortcutHoverDelayMs.toLong())
+        }
         val now = SystemClock.uptimeMillis()
         for (i in itemRingTargetStates.indices) {
             val shouldSelect = i == next
@@ -482,7 +537,44 @@ internal class CornerRadialOverlayView(
         }
     }
 
+    private fun clearShortcutMenu() {
+        removeCallbacks(hoverTimeout)
+        shortcutMenuState = null
+        shortcutRow = null
+        selectionRevision++
+        radialCanvas.invalidate()
+    }
+
+    private fun radialSelection(x: Float, y: Float): Int? {
+        val radial = metrics?.radial ?: return null
+        return RadialGeometry.selection(layout, x, y, selectedIndex, radial.selectionEnterRadius, radial.selectionKeepRadius)
+    }
+
+    private fun showShortcutsForSelection() {
+        val index = selectedIndex ?: return
+        val entry = catalog.radialApps.getOrNull(index) ?: return
+        val revision = selectionRevision
+        if (disposed || dismissing || panelMode) return
+        listener.onShortcutsRequested(entry) { shortcuts ->
+            if (shortcuts.isEmpty() || disposed || dismissing || panelMode || selectedIndex != index || selectionRevision != revision ||
+                catalog.radialApps.getOrNull(index)?.target != entry.target) return@onShortcutsRequested
+            val radial = metrics?.radial ?: return@onShortcutsRequested
+            val icon = layout.itemCenters.getOrNull(index) ?: return@onShortcutsRequested
+            if (hypot(latestX - icon.x, latestY - icon.y) > radial.selectionKeepRadius) return@onShortcutsRequested
+            shortcutMenuState = ShortcutMenu(
+                index,
+                ShortcutMenuGeometry.place(icon, side, width.toFloat(), height.toFloat(),
+                    resources.displayMetrics.density, shortcuts.size, radial.iconDiameter, currentRadialInsets()),
+                shortcuts,
+            )
+            shortcutRow = null
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            radialCanvas.invalidate()
+        }
+    }
+
     private fun showMorePanel() {
+        clearShortcutMenu()
         if (dismissing || panelMode) return
         selectedIndex = null
         handoffEntryProgress = entryProgress
@@ -493,6 +585,7 @@ internal class CornerRadialOverlayView(
     }
 
     private fun commitImmediateAndFade(entry: RadialEntry) {
+        clearShortcutMenu()
         if (dismissing || disposed) return
         dismissing = true
         dismissNotified = true
@@ -516,6 +609,7 @@ internal class CornerRadialOverlayView(
     }
 
     private fun dismissAnimated(pendingCommit: RadialEntry?) {
+        clearShortcutMenu()
         if (dismissing || disposed) return
         dismissing = true
         removeCallbacks(timeout)
@@ -542,9 +636,14 @@ internal class CornerRadialOverlayView(
         removeCallbacks(dismissFallback)
         if (disposed) return
         val commit = pendingCommitEntry
+        val shortcut = pendingShortcut
+        pendingShortcut = null
         pendingCommitEntry = null
         exitMode = ExitMode.None
-        if (commit == null) {
+        if (shortcut != null && !dismissNotified) {
+            dismissNotified = true
+            listener.onShortcutCommitted(shortcut)
+        } else if (commit == null) {
             requestDismiss()
         } else if (!dismissNotified) {
             dismissNotified = true
@@ -560,6 +659,7 @@ internal class CornerRadialOverlayView(
     }
 
     private fun requestDismiss() {
+        clearShortcutMenu()
         if (dismissNotified || disposed) {
             if (!disposed && exitMode == ExitMode.CommitFade) {
                 removeCallbacks(dismissFallback)
@@ -727,6 +827,7 @@ internal class CornerRadialOverlayView(
         private val morePlatePaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val moreRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val moreDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val shortcutPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
         private val circlePath = Path()
         private val dstRect = RectF()
@@ -796,6 +897,45 @@ internal class CornerRadialOverlayView(
                 panelAlpha = panelAlpha,
                 contentScale = contentScale,
             )
+            if (!panelMode && !dismissing) shortcutMenuState?.let { drawShortcutMenu(canvas, it) }
+        }
+
+        private fun drawShortcutMenu(canvas: Canvas, menu: ShortcutMenu) {
+            val bounds = menu.bounds
+            val density = resources.displayMetrics.density
+            val corner = 8f * density
+            dstRect.set(bounds.left, bounds.top, bounds.right, bounds.bottom)
+            shortcutPaint.color = colors.panelSurface
+            canvas.drawRoundRect(dstRect, corner, corner, shortcutPaint)
+            val saved = canvas.save()
+            canvas.clipRect(bounds.left, bounds.top, bounds.right, bounds.bottom)
+            menu.shortcuts.forEachIndexed { index, shortcut ->
+                val top = bounds.top + bounds.rowHeight * index
+                val centerY = top + bounds.rowHeight / 2f
+                if (shortcutRow == index) {
+                    dstRect.set(bounds.left, top, bounds.right, top + bounds.rowHeight)
+                    shortcutPaint.color = if (colors.isDark) Color.argb(46, 255, 255, 255) else Color.argb(24, 0, 0, 0)
+                    canvas.drawRoundRect(dstRect, corner, corner, shortcutPaint)
+                }
+                var textLeft = bounds.left + 14f * density
+                val icon = shortcut.icon ?: catalog.radialApps.getOrNull(menu.index)?.icon
+                if (icon != null && !icon.isRecycled) {
+                    val iconSize = minOf(24f * density, bounds.rowHeight, (bounds.width - 28f * density).coerceAtLeast(0f))
+                    dstRect.set(textLeft, centerY - iconSize / 2f, textLeft + iconSize, centerY + iconSize / 2f)
+                    shortcutPaint.color = Color.WHITE
+                    canvas.drawBitmap(icon, null, dstRect, shortcutPaint)
+                    textLeft += iconSize + 10f * density
+                }
+                shortcutPaint.color = colors.panelLabel
+                shortcutPaint.textSize = minOf(14f * resources.displayMetrics.scaledDensity, bounds.rowHeight * 0.7f)
+                val available = (bounds.right - 14f * density - textLeft).coerceAtLeast(0f)
+                val count = shortcutPaint.breakText(shortcut.label, true, available, null)
+                val label = if (count < shortcut.label.length && count > 0) shortcut.label.take((count - 1).coerceAtLeast(0)) + "…"
+                    else shortcut.label.take(count)
+                val baseline = centerY - (shortcutPaint.ascent() + shortcutPaint.descent()) / 2f
+                canvas.drawText(label, textLeft, baseline, shortcutPaint)
+            }
+            canvas.restoreToCount(saved)
         }
 
         private fun drawRadialItems(

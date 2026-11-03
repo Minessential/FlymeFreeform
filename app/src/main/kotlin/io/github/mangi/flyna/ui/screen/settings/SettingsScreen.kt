@@ -87,6 +87,7 @@ internal fun SettingsScreen(
     onPreventMistouchInLandscapeChange: (Boolean) -> Unit,
     onPreventMistouchInGameModeChange: (Boolean) -> Unit,
     onRadialMenuChange: (RadialMenuSettings) -> Unit,
+    onShortcutHoverDelayChange: (Int) -> Unit,
     onNavigateTheme: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
@@ -195,6 +196,23 @@ internal fun SettingsScreen(
                             onPreviewUpdate = previewState::updateLengthPreview,
                             onPreviewFinish = previewState::finishLengthPreview,
                             onCommit = onCornerArcLengthChange,
+                        )
+                    },
+                    CardItem("shortcutHover") {
+                        DpSliderPreference(
+                            icon = MiuixIcons.Glass.LengthConversion,
+                            confirmedValue = state.settings.shortcutHoverDelayMs,
+                            isUpdating = state.isUpdating,
+                            enabled = featuresEnabled,
+                            title = stringResource(R.string.shortcut_hover_delay_title),
+                            summary = stringResource(R.string.shortcut_hover_delay_summary),
+                            valueRange = ModulePreferences.MIN_SHORTCUT_HOVER_DELAY_MS..ModulePreferences.MAX_SHORTCUT_HOVER_DELAY_MS,
+                            discreteSteps = true,
+                            stepSize = ModulePreferences.SHORTCUT_HOVER_DELAY_STEP_MS,
+                            valueTextRes = R.string.ms_value,
+                            onPreviewUpdate = { },
+                            onPreviewFinish = { },
+                            onCommit = onShortcutHoverDelayChange,
                         )
                     },
                     CardItem("arcWidth") {
@@ -360,6 +378,8 @@ internal fun DpSliderPreference(
     onCommit: (Int) -> Unit,
     summary: String? = null,
     isCount: Boolean = false,
+    stepSize: Int = 1,
+    valueTextRes: Int = R.string.dp_value,
 ) {
     var draftValue by rememberSaveable { mutableFloatStateOf(confirmedValue.coerceIn(valueRange).toFloat()) }
     var isDragging by remember { mutableStateOf(false) }
@@ -374,7 +394,7 @@ internal fun DpSliderPreference(
     }
     val minValue = valueRange.first.toFloat()
     val maxValue = valueRange.last.toFloat()
-    val steps = if (discreteSteps) (valueRange.last - valueRange.first - 1).coerceAtLeast(0) else 0
+    val steps = if (discreteSteps) ((valueRange.last - valueRange.first) / stepSize - 1).coerceAtLeast(0) else 0
     // 只有一个合法值时不创建零长度 Slider。
     if (valueRange.first == valueRange.last) {
         top.yukonga.miuix.kmp.basic.BasicComponent(title = title, summary = summary)
@@ -385,7 +405,7 @@ internal fun DpSliderPreference(
         onValueChange = { value ->
             isDragging = true
             val draft = if (discreteSteps) {
-                value.roundToInt().coerceIn(valueRange).toFloat()
+                (valueRange.first + ((value - valueRange.first) / stepSize).roundToInt() * stepSize).coerceIn(valueRange).toFloat()
             } else {
                 value.coerceIn(minValue, maxValue)
             }
@@ -395,7 +415,7 @@ internal fun DpSliderPreference(
         title = title,
         summary = summary,
         startAction = { SettingIcon(icon, enabled) },
-        valueText = stringResource(if (isCount) R.string.radial_ring_count_value else R.string.dp_value, draftValue.roundToInt()),
+        valueText = stringResource(if (isCount) R.string.radial_ring_count_value else valueTextRes, draftValue.roundToInt()),
         enabled = enabled,
         valueRange = minValue..maxValue,
         steps = steps,

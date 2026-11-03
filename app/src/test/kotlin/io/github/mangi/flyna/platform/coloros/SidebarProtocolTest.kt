@@ -1,10 +1,34 @@
 package io.github.mangi.flyna.platform.coloros
 
+import io.github.mangi.flyna.config.PinnedTarget
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SidebarProtocolTest {
+    @Test
+    fun legacyDirectoryWithoutShortcutMetadataRemainsValid() {
+        val clone = PinnedTarget.Sidebar(PinnedTarget.Kind.CloneApp, "clone", 0)
+        assertTrue(SidebarEntryProtocol.isShortcutMetadataValid(clone, "com.example", false, false, null, -1))
+        val tool = PinnedTarget.Sidebar(PinnedTarget.Kind.Tool, "tool", 0)
+        assertTrue(SidebarEntryProtocol.isShortcutMetadataValid(tool, "", false, false, null, -1))
+    }
+
+    @Test
+    fun suppliedShortcutMetadataMustIdentifyADifferentValidCloneUser() {
+        val clone = PinnedTarget.Sidebar(PinnedTarget.Kind.CloneApp, "clone", 0)
+        assertTrue(SidebarEntryProtocol.isShortcutMetadataValid(clone, "com.example", true, true, "com.example.Main", 999))
+        assertFalse(SidebarEntryProtocol.isShortcutMetadataValid(clone, "com.example", true, false, "com.example.Main", -1))
+        assertFalse(SidebarEntryProtocol.isShortcutMetadataValid(clone, "com.example", false, true, null, 999))
+        for (user in listOf(-1, 0, 21_475)) {
+            assertFalse(SidebarEntryProtocol.isShortcutMetadataValid(clone, "com.example", true, true, "com.example.Main", user))
+        }
+        assertFalse(SidebarEntryProtocol.isShortcutMetadataValid(clone, "", true, true, "com.example.Main", 999))
+        assertFalse(SidebarEntryProtocol.isShortcutMetadataValid(clone, "com.example", true, true, "", 999))
+        val tool = PinnedTarget.Sidebar(PinnedTarget.Kind.Tool, "tool", 0)
+        assertFalse(SidebarEntryProtocol.isShortcutMetadataValid(tool, "com.example", true, true, "com.example.Main", 999))
+    }
+
     @Test
     fun onlyTheExpectedUidAndProtocolVersionAreTrusted() {
         assertTrue(SidebarProtocol.isTrustedPeer(1000, 1000, 1))

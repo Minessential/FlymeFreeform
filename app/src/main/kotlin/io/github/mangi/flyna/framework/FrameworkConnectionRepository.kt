@@ -78,6 +78,9 @@ internal class FrameworkConnectionRepository(private val context: Context) {
     fun setHandleSwipeUpToMiniEnabled(enabled: Boolean) =
         updateSettings { it.copy(handleSwipeUpToMiniEnabled = enabled) }
 
+    fun setShortcutHoverDelayMs(value: Int) =
+        updateSettings { it.copy(shortcutHoverDelayMs = ModulePreferences.coerceShortcutHoverDelayMs(value)) }
+
     fun setRadialMenu(settings: RadialMenuSettings) =
         updateSettings { it.copy(radialMenu = settings.sanitized()) }
 

@@ -14,6 +14,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
 import io.github.mangi.flyna.BuildConfig
 import io.github.mangi.flyna.apps.AppSelectionPolicy
+import io.github.mangi.flyna.apps.AppShortcutSource
 import io.github.mangi.flyna.apps.SelectableEntry
 import io.github.mangi.flyna.config.ModuleSettingsSnapshot
 import io.github.mangi.flyna.config.PinnedTarget
@@ -30,6 +31,7 @@ internal data class RadialEntry(
     val icon: Bitmap,
     val badge: Bitmap? = null,
     val badgeLeftOffsetFraction: Float = 0f,
+    val shortcutSource: AppShortcutSource? = null,
 )
 
 internal data class AppCatalogSnapshot(
@@ -228,6 +230,9 @@ internal class ColorOsAppCatalog(
             label = candidate.label,
             icon = iconBitmap,
             badge = sidebar?.badge,
+            shortcutSource = sidebar?.shortcutSource ?: candidate.activityInfo?.let { info ->
+                AppShortcutSource(info.componentName.packageName, info.componentName.className, info.applicationInfo.uid / 100_000)
+            },
             badgeLeftOffsetFraction = sidebar?.badge?.leftOffsetFraction() ?: 0f,
         )
     }
@@ -240,6 +245,7 @@ internal class ColorOsAppCatalog(
                 label = candidate.label,
                 icon = sidebar.icon,
                 badge = sidebar.badge,
+                shortcutSource = sidebar.shortcutSource,
                 badgeLeftOffsetFraction = sidebar.badge?.leftOffsetFraction() ?: 0f,
             )
         }
