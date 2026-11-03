@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -28,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.flyna.BuildConfig
 import io.github.mangi.flyna.R
 import io.github.mangi.flyna.config.ModulePreferences
+import io.github.mangi.flyna.config.RadialMenuSettings
+import io.github.mangi.flyna.config.screenShortEdgeDp
 import io.github.mangi.flyna.config.OutsideTapCloseMode
 import io.github.mangi.flyna.framework.FrameworkConnectionState
 import io.github.mangi.flyna.ui.component.AdaptiveTopAppBar
@@ -82,11 +86,16 @@ internal fun SettingsScreen(
     onPauseInGameModeChange: (Boolean) -> Unit,
     onPreventMistouchInLandscapeChange: (Boolean) -> Unit,
     onPreventMistouchInGameModeChange: (Boolean) -> Unit,
+    onRadialMenuChange: (RadialMenuSettings) -> Unit,
     onNavigateTheme: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onNavigateAbout: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val shortEdgeDp = remember(context, configuration) { screenShortEdgeDp(context) }
+    val radialItems = radialSettingsItems(state, shortEdgeDp, onRadialMenuChange)
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
     val pageBackdrop = LocalPageBackdrop.current
@@ -204,6 +213,14 @@ internal fun SettingsScreen(
                     },
                 ),
             )
+
+            item(key = "radial_title") {
+                SmallTitle(
+                    text = stringResource(R.string.radial_layout_title),
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            groupedCardItems(keyPrefix = "settings_radial", items = radialItems)
 
             item(key = "window_title") {
                 SmallTitle(
@@ -330,7 +347,7 @@ internal fun SettingsScreen(
 }
 
 @Composable
-private fun DpSliderPreference(
+internal fun DpSliderPreference(
     icon: ImageVector,
     confirmedValue: Int,
     isUpdating: Boolean,
@@ -341,6 +358,8 @@ private fun DpSliderPreference(
     onPreviewUpdate: (Float) -> Unit,
     onPreviewFinish: () -> Unit,
     onCommit: (Int) -> Unit,
+    summary: String? = null,
+    isCount: Boolean = false,
 ) {
     var draftValue by rememberSaveable { mutableFloatStateOf(confirmedValue.coerceIn(valueRange).toFloat()) }
     var isDragging by remember { mutableStateOf(false) }
@@ -356,6 +375,11 @@ private fun DpSliderPreference(
     val minValue = valueRange.first.toFloat()
     val maxValue = valueRange.last.toFloat()
     val steps = if (discreteSteps) (valueRange.last - valueRange.first - 1).coerceAtLeast(0) else 0
+    // 只有一个合法值时不创建零长度 Slider。
+    if (valueRange.first == valueRange.last) {
+        top.yukonga.miuix.kmp.basic.BasicComponent(title = title, summary = summary)
+        return
+    }
     SliderPreference(
         value = draftValue,
         onValueChange = { value ->
@@ -369,8 +393,9 @@ private fun DpSliderPreference(
             onPreviewUpdate(draft)
         },
         title = title,
+        summary = summary,
         startAction = { SettingIcon(icon, enabled) },
-        valueText = stringResource(R.string.dp_value, draftValue.roundToInt()),
+        valueText = stringResource(if (isCount) R.string.radial_ring_count_value else R.string.dp_value, draftValue.roundToInt()),
         enabled = enabled,
         valueRange = minValue..maxValue,
         steps = steps,
@@ -386,7 +411,7 @@ private fun DpSliderPreference(
 }
 
 @Composable
-private fun SettingIcon(imageVector: ImageVector, enabled: Boolean = true) {
+internal fun SettingIcon(imageVector: ImageVector, enabled: Boolean = true) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,

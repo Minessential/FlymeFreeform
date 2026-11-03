@@ -16,15 +16,27 @@ class AdaptiveOverlayGeometryTest {
             density = 1f, radialItemCount = 7, radialInsets = radialInsets,
             fontScale = 1f, panelItemCount = 40, anchorOnLeft = true,
         )
-        assertEquals(242f, metrics.radial.radius, 0.001f)
+        assertEquals(242.75f, metrics.radial.radius, 0.001f)
         assertTrue(metrics.panel.bounds.left >= panelInsets.left)
         val layout = io.github.mangi.flyna.gesture.RadialGeometry.layout(
             io.github.mangi.flyna.gesture.CornerSide.Left,
             400f, 890f - radialInsets.top - radialInsets.bottom, metrics.radial.radius, 7,
-            radialInsets.left, radialInsets.top,
+            radialInsets.left, radialInsets.top, metrics.radial.rings,
         )
         assertEquals(0f, layout.origin.x, 0f)
         assertEquals(866f, layout.origin.y, 0f)
+    }
+
+    @Test
+    fun configuredRadialSettingsAreForwardedWithPhysicalShortEdge() {
+        val settings = io.github.mangi.flyna.config.RadialMenuSettings(48, 320, 16, 3)
+        val insets = OverlaySafeInsets(20f, 30f, 40f, 50f)
+        val metrics = AdaptiveOverlayGeometry.calculate(
+            width = 400f, height = 890f, safeInsets = insets, systemIconSize = 64f,
+            density = 1f, radialItemCount = 10, fontScale = 1f, panelItemCount = 20,
+            anchorOnLeft = true, radialSettings = settings, shortEdgeDp = 400,
+        )
+        assertEquals(RadialIconGeometry.fit(400f, 890f, 1f, insets, 10, settings, 400), metrics.radial)
     }
 
     @Test

@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import io.github.mangi.flyna.R
 import io.github.mangi.flyna.apps.SelectableEntry
 import io.github.mangi.flyna.config.ModulePreferences
+import io.github.mangi.flyna.config.screenShortEdgeDp
+import io.github.mangi.flyna.gesture.RadialMenuGeometry
 import io.github.mangi.flyna.framework.FrameworkConnectionState
 import io.github.mangi.flyna.framework.FrameworkConnectionStatus
 import io.github.mangi.flyna.ui.component.CardItem
@@ -142,6 +146,10 @@ private fun OverviewDualCards(
     onOpenGestureSettings: () -> Unit,
     horizontalPadding: PaddingValues,
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val shortEdgeDp = remember(context, configuration) { screenShortEdgeDp(context) }
+    val capacity = RadialMenuGeometry.calculate(state.settings.radialMenu, shortEdgeDp).pinnedCapacity
     val allEntries = remember(apps, sidebarEntries) { apps + sidebarEntries }
     val entryMap = remember(allEntries) { allEntries.associateBy(SelectableEntry::target) }
     val pinnedEntries = remember(state.settings.pinnedTargets, entryMap) {
@@ -240,14 +248,14 @@ private fun OverviewDualCards(
                     text = stringResource(
                         R.string.home_pinned_count_badge,
                         state.settings.pinnedTargets.size,
-                        ModulePreferences.MAX_PINNED_APPS,
+                        capacity,
                     ),
                 )
             }
             Spacer(Modifier.height(14.dp))
             when {
                 pinnedEntries.isNotEmpty() -> {
-                    PinnedIconsStrip(entries = pinnedEntries)
+                    PinnedIconsStrip(entries = pinnedEntries, capacity = capacity)
                 }
                 state.settings.pinnedTargets.isEmpty() -> {
                     Text(
@@ -273,14 +281,14 @@ private fun OverviewDualCards(
 }
 
 @Composable
-private fun PinnedIconsStrip(entries: List<SelectableEntry>) {
+private fun PinnedIconsStrip(entries: List<SelectableEntry>, capacity: Int) {
     val ringColor = MiuixTheme.colorScheme.surfaceContainer
     Row(
         horizontalArrangement = Arrangement.spacedBy((-5).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val outlineColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.35f)
-        entries.take(ModulePreferences.MAX_PINNED_APPS).forEach { entry ->
+        entries.take(capacity).forEach { entry ->
             val iconBitmap = remember(entry.icon) { entry.icon.asImageBitmap() }
             Box(
                 modifier = Modifier

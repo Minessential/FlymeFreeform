@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                     onPauseInGameModeChange = viewModel::setPauseInGameMode,
                     onPreventMistouchInLandscapeChange = viewModel::setPreventMistouchInLandscape,
                     onPreventMistouchInGameModeChange = viewModel::setPreventMistouchInGameMode,
+                    onRadialMenuChange = viewModel::setRadialMenu,
                     onRequestScopes = viewModel::requestMissingScopes,
                     onPinnedTargetsChange = viewModel::setPinnedTargets,
                     onExportBackup = {

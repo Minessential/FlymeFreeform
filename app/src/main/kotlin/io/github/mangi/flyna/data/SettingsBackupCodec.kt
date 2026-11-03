@@ -4,6 +4,7 @@ import io.github.mangi.flyna.config.ModulePreferences
 import io.github.mangi.flyna.config.ModuleSettingsSnapshot
 import io.github.mangi.flyna.config.OutsideTapCloseMode
 import io.github.mangi.flyna.config.PinnedTargetCodec
+import io.github.mangi.flyna.config.RadialMenuSettings
 import io.github.mangi.flyna.ui.theme.SupportedPaletteStyles
 import io.github.mangi.flyna.ui.theme.ThemeAccentColor
 import io.github.mangi.flyna.ui.theme.ThemeColorMode
@@ -30,7 +31,16 @@ internal data class FlynaBackupPayload(
     )
 
     @Serializable
+    data class RadialMenuBackup(
+        val iconSizeDp: Int = RadialMenuSettings().iconSizeDp,
+        val radiusDp: Int = RadialMenuSettings().radiusDp,
+        val ringGapDp: Int = RadialMenuSettings().ringGapDp,
+        val ringCount: Int = RadialMenuSettings().ringCount,
+    )
+
+    @Serializable
     data class ModuleBackup(
+        val radialMenu: RadialMenuBackup = RadialMenuBackup(),
         val enabled: Boolean = ModulePreferences.DEFAULT_ENABLED,
         val leftCornerEnabled: Boolean = ModulePreferences.DEFAULT_CORNER_ENABLED,
         val rightCornerEnabled: Boolean = ModulePreferences.DEFAULT_CORNER_ENABLED,
@@ -79,6 +89,14 @@ internal object SettingsBackupCodec {
             ),
             module = moduleSettings?.let { settings ->
                 FlynaBackupPayload.ModuleBackup(
+                    radialMenu = settings.radialMenu.sanitized().let { radial ->
+                        FlynaBackupPayload.RadialMenuBackup(
+                            iconSizeDp = radial.iconSizeDp,
+                            radiusDp = radial.radiusDp,
+                            ringGapDp = radial.ringGapDp,
+                            ringCount = radial.ringCount,
+                        )
+                    },
                     enabled = settings.enabled,
                     leftCornerEnabled = settings.leftCornerEnabled,
                     rightCornerEnabled = settings.rightCornerEnabled,
@@ -126,6 +144,12 @@ internal object SettingsBackupCodec {
             val bothDisabled = !m.leftCornerEnabled && !m.rightCornerEnabled
             val targets = if (m.pinsSaved) PinnedTargetCodec.decodeList(m.pinnedTargets) else emptyList()
             ModuleSettingsSnapshot(
+                radialMenu = RadialMenuSettings(
+                    iconSizeDp = m.radialMenu.iconSizeDp,
+                    radiusDp = m.radialMenu.radiusDp,
+                    ringGapDp = m.radialMenu.ringGapDp,
+                    ringCount = m.radialMenu.ringCount,
+                ).sanitized(),
                 enabled = m.enabled,
                 leftCornerEnabled = if (bothDisabled) true else m.leftCornerEnabled,
                 rightCornerEnabled = if (bothDisabled) true else m.rightCornerEnabled,

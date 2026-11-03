@@ -25,6 +25,10 @@ internal object ModulePreferences {
     const val KEY_PREVENT_MISTOUCH_IN_LANDSCAPE = "prevent_mistouch_in_landscape"
     const val KEY_PREVENT_MISTOUCH_IN_GAME_MODE = "prevent_mistouch_in_game_mode"
     const val DEFAULT_PREVENT_MISTOUCH = false
+    const val KEY_RADIAL_ICON_SIZE_DP = "radial_icon_size_dp_v2"
+    const val KEY_RADIAL_RADIUS_DP = "radial_radius_dp_v2"
+    const val KEY_RADIAL_RING_GAP_DP = "radial_ring_gap_dp_v2"
+    const val KEY_RADIAL_RING_COUNT = "radial_ring_count_v2"
     const val DEFAULT_ENABLED = false
     const val DEFAULT_CORNER_ENABLED = true
     const val DEFAULT_CORNER_ARC_LENGTH_DP = 84
@@ -37,7 +41,8 @@ internal object ModulePreferences {
     const val MAX_CORNER_ARC_LENGTH_DP = 160
     const val MIN_CORNER_ARC_WIDTH_DP = 4
     const val MAX_CORNER_ARC_WIDTH_DP = 24
-    const val MAX_PINNED_APPS = 6
+    // 仅供无显示环境的纯目录调用回退；界面与 Hook 按布局计算容量。
+    const val FALLBACK_PINNED_CAPACITY = 6
 
     fun coerceCornerArcLengthDp(value: Int): Int =
         value.coerceIn(MIN_CORNER_ARC_LENGTH_DP, MAX_CORNER_ARC_LENGTH_DP)

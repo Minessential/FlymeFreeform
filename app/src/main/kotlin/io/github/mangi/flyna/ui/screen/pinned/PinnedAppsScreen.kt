@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,7 +62,8 @@ import io.github.mangi.flyna.apps.SidebarCatalogStatus
 import io.github.mangi.flyna.apps.filterSelectableEntries
 import io.github.mangi.flyna.apps.partitionEntries
 import io.github.mangi.flyna.apps.togglePinnedTarget
-import io.github.mangi.flyna.config.ModulePreferences
+import io.github.mangi.flyna.config.screenShortEdgeDp
+import io.github.mangi.flyna.gesture.RadialMenuGeometry
 import io.github.mangi.flyna.config.PinnedTarget
 import io.github.mangi.flyna.config.PinnedTargetCodec
 import io.github.mangi.flyna.framework.FrameworkConnectionState
@@ -112,6 +115,10 @@ internal fun PinnedAppsScreen(
     onCancelCatalog: () -> Unit,
     onPinnedTargetsChange: (List<PinnedTarget>) -> Unit,
 ) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val shortEdgeDp = remember(context, configuration) { screenShortEdgeDp(context) }
+    val capacity = RadialMenuGeometry.calculate(state.settings.radialMenu, shortEdgeDp).pinnedCapacity
     val refreshCatalog by rememberUpdatedState(onRefreshCatalog)
     val cancelCatalog by rememberUpdatedState(onCancelCatalog)
     LifecycleResumeEffect(state.canChangeSettings) {
@@ -138,7 +145,7 @@ internal fun PinnedAppsScreen(
     }
     val displayed = localOrder ?: pinned
     val addedSet = remember(displayed) { displayed.toSet() }
-    val atLimit = displayed.size >= ModulePreferences.MAX_PINNED_APPS
+    val atLimit = displayed.size >= capacity
 
     val isWideScreen = rememberIsWideScreen()
     val gridColumns = if (isWideScreen) 6 else 4
@@ -162,7 +169,7 @@ internal fun PinnedAppsScreen(
         val result = togglePinnedTarget(
             current = displayed,
             target = entry.target,
-            maxCount = ModulePreferences.MAX_PINNED_APPS,
+            maxCount = capacity,
         )
         if (result.reachedLimit) {
             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -228,6 +235,7 @@ internal fun PinnedAppsScreen(
             item(key = "pinned_stage_header", contentType = "section_header") {
                 PinnedStageHeader(
                     count = displayed.size,
+                    capacity = capacity,
                     canClear = state.canChangeSettings && displayed.isNotEmpty(),
                     onClearClick = { clearDialogVisible = true },
                 )
@@ -333,6 +341,7 @@ internal fun PinnedAppsScreen(
             allEntries = allEntries,
             addedSet = addedSet,
             pinnedCount = displayed.size,
+            capacity = capacity,
             atLimit = atLimit,
             gridColumns = gridColumns,
             canChangeSettings = state.canChangeSettings,
@@ -411,6 +420,7 @@ private fun LazyListScope.candidateCardRows(
 @Composable
 private fun PinnedStageHeader(
     count: Int,
+    capacity: Int,
     canClear: Boolean,
     onClearClick: () -> Unit,
 ) {
@@ -423,7 +433,11 @@ private fun PinnedStageHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SmallTitle(
-            text = stringResource(R.string.added_apps_title, count, ModulePreferences.MAX_PINNED_APPS),
+            text = if (count > capacity) {
+                stringResource(R.string.radial_apps_overflow_summary, count, capacity)
+            } else {
+                stringResource(R.string.added_apps_title, count, capacity)
+            },
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
@@ -613,6 +627,7 @@ private fun PinnedSearchOverlay(
     allEntries: List<SelectableEntry>,
     addedSet: Set<PinnedTarget>,
     pinnedCount: Int,
+    capacity: Int,
     atLimit: Boolean,
     gridColumns: Int,
     canChangeSettings: Boolean,
@@ -678,7 +693,7 @@ private fun PinnedSearchOverlay(
         ) {
             item(key = "search_pinned_count", contentType = "section_header") {
                 SmallTitle(
-                    text = stringResource(R.string.added_apps_title, pinnedCount, ModulePreferences.MAX_PINNED_APPS),
+                    text = stringResource(R.string.added_apps_title, pinnedCount, capacity),
                     insideMargin = PaddingValues(start = 28.dp, top = 4.dp, end = 28.dp, bottom = 8.dp),
                 )
             }

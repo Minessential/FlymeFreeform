@@ -1,5 +1,7 @@
 package io.github.mangi.flyna.window
 
+import io.github.mangi.flyna.config.RadialMenuSettings
+
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -27,6 +29,7 @@ internal data class OverlayBounds(
 
 internal data class RadialVisualMetrics(
     val radius: Float,
+    val rings: List<io.github.mangi.flyna.gesture.RadialRing> = emptyList(),
     val plateDiameter: Float,
     val iconDiameter: Float,
     val selectionEnterRadius: Float,
@@ -81,6 +84,8 @@ internal object AdaptiveOverlayGeometry {
         fontScale: Float,
         panelItemCount: Int,
         anchorOnLeft: Boolean,
+        radialSettings: RadialMenuSettings = RadialMenuSettings(),
+        shortEdgeDp: Int = floor(minOf(width, height) / density).toInt(),
     ): AdaptiveOverlayMetrics {
         require(width > 0f && height > 0f)
 
@@ -94,7 +99,7 @@ internal object AdaptiveOverlayGeometry {
         val panelReferenceRadius =
             min(shortEdge * PANEL_REFERENCE_WIDTH_FRACTION, safeHeight * PANEL_REFERENCE_HEIGHT_FRACTION)
                 .coerceAtLeast(plateDiameter * PANEL_REFERENCE_MIN_PLATE_DISTANCE)
-        val radial = RadialIconGeometry.fit(width, height, density, radialInsets, radialItemCount)
+        val radial = RadialIconGeometry.fit(width, height, density, radialInsets, radialItemCount, radialSettings, shortEdgeDp)
 
         val outerMargin = plateDiameter * OUTER_MARGIN_FRACTION
         val requestedContentHorizontalPadding = plateDiameter * PANEL_HORIZONTAL_PADDING_FRACTION

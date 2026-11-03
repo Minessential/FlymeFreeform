@@ -426,6 +426,8 @@ internal class CornerRadialOverlayView(
                 density = resources.displayMetrics.density,
                 radialItemCount = catalog.radialApps.size + 1,
                 radialInsets = radialInsets,
+                radialSettings = catalog.settings.radialMenu,
+                shortEdgeDp = catalog.shortEdgeDp,
                 fontScale = resources.configuration.fontScale,
                 panelItemCount = catalog.panelAppCount,
                 anchorOnLeft = side == CornerSide.Left,
@@ -439,6 +441,7 @@ internal class CornerRadialOverlayView(
                 offsetX = radialInsets.left,
                 offsetY = radialInsets.top,
                 radius = nextMetrics.radial.radius,
+                rings = nextMetrics.radial.rings,
                 itemCount = catalog.radialApps.size + 1,
             )
         if (!panelMode && !dismissing) updateGestureFromLatestPoint()

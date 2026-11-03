@@ -1,5 +1,7 @@
 package io.github.mangi.flyna.ui.navigation
 
+import io.github.mangi.flyna.config.RadialMenuSettings
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -126,6 +128,7 @@ internal fun FlynaNavigation(
     onPauseInGameModeChange: (Boolean) -> Unit,
     onPreventMistouchInLandscapeChange: (Boolean) -> Unit,
     onPreventMistouchInGameModeChange: (Boolean) -> Unit,
+    onRadialMenuChange: (RadialMenuSettings) -> Unit,
     onRequestScopes: () -> Unit,
     onPinnedTargetsChange: (List<PinnedTarget>) -> Unit,
     onExportBackup: () -> Unit,
@@ -277,6 +280,7 @@ internal fun FlynaNavigation(
                                             onPauseInGameModeChange = onPauseInGameModeChange,
                                             onPreventMistouchInLandscapeChange = onPreventMistouchInLandscapeChange,
                                             onPreventMistouchInGameModeChange = onPreventMistouchInGameModeChange,
+                                            onRadialMenuChange = onRadialMenuChange,
                                             onRequestScopes = onRequestScopes,
                                             onPinnedTargetsChange = onPinnedTargetsChange,
                                             onNavigateTheme = { pushRoute(AppRoute.ThemeSettings) },
@@ -345,6 +349,7 @@ private fun MainTabHost(
     onPauseInGameModeChange: (Boolean) -> Unit,
     onPreventMistouchInLandscapeChange: (Boolean) -> Unit,
     onPreventMistouchInGameModeChange: (Boolean) -> Unit,
+    onRadialMenuChange: (RadialMenuSettings) -> Unit,
     onRequestScopes: () -> Unit,
     onPinnedTargetsChange: (List<PinnedTarget>) -> Unit,
     onNavigateTheme: () -> Unit,
@@ -440,6 +445,7 @@ private fun MainTabHost(
                     onPauseInGameModeChange = onPauseInGameModeChange,
                     onPreventMistouchInLandscapeChange = onPreventMistouchInLandscapeChange,
                     onPreventMistouchInGameModeChange = onPreventMistouchInGameModeChange,
+                    onRadialMenuChange = onRadialMenuChange,
                     onNavigateTheme = onNavigateTheme,
                     onExportBackup = onExportBackup,
                     onImportBackup = onImportBackup,

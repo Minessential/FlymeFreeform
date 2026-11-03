@@ -26,6 +26,7 @@ class SettingsBackupCodecTest {
             blurEnabled = false,
         )
         val settings = ModuleSettingsSnapshot(
+            radialMenu = io.github.mangi.flyna.config.RadialMenuSettings(56, 350, 24, 3),
             enabled = true,
             leftCornerEnabled = false,
             rightCornerEnabled = true,
@@ -86,6 +87,7 @@ class SettingsBackupCodecTest {
         assertEquals(ModulePreferences.MAX_CORNER_ARC_LENGTH_DP, module.cornerArcLengthDp)
         assertEquals(ModulePreferences.MIN_CORNER_ARC_WIDTH_DP, module.cornerArcWidthDp)
         assertEquals(OutsideTapCloseMode.Disabled, module.outsideTapCloseMode)
+        assertEquals(io.github.mangi.flyna.config.RadialMenuSettings(), module.radialMenu)
         assertEquals(false, module.preventMistouchInLandscape)
         assertEquals(false, module.preventMistouchInGameMode)
     }
@@ -104,6 +106,16 @@ class SettingsBackupCodecTest {
                 assertEquals(settings, requireNotNull(SettingsBackupCodec.decode(encoded)).moduleSettings)
             }
         }
+    }
+
+    @Test
+    fun radialSettingsSanitizeOnBackupDecodeAndEncode() {
+        val invalid = io.github.mangi.flyna.config.RadialMenuSettings(100, -1, 100, 0)
+        val settings = ModuleSettingsSnapshot(radialMenu = invalid)
+        val encoded = SettingsBackupCodec.encode(ThemeConfig(), settings)
+        assertEquals(invalid.sanitized(), requireNotNull(SettingsBackupCodec.decode(encoded)).moduleSettings?.radialMenu)
+        val raw = """{"module":{"radialMenu":{"iconSizeDp":100,"radiusDp":-1,"ringGapDp":100,"ringCount":0}}}"""
+        assertEquals(invalid.sanitized(), requireNotNull(SettingsBackupCodec.decode(raw)).moduleSettings?.radialMenu)
     }
 
     @Test

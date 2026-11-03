@@ -8,6 +8,7 @@ internal data class ModuleSettingsSnapshot(
     val rightCornerEnabled: Boolean = ModulePreferences.DEFAULT_CORNER_ENABLED,
     val cornerArcLengthDp: Int = ModulePreferences.DEFAULT_CORNER_ARC_LENGTH_DP,
     val cornerArcWidthDp: Int = ModulePreferences.DEFAULT_CORNER_ARC_WIDTH_DP,
+    val radialMenu: RadialMenuSettings = RadialMenuSettings(),
     val pinsSaved: Boolean = false,
     val pinnedTargets: List<PinnedTarget> = emptyList(),
     val outsideTapCloseMode: OutsideTapCloseMode =
@@ -27,7 +28,12 @@ internal data class ModuleSettingsSnapshot(
         (pauseInLandscape && landscape) || (pauseInGameMode && gameMode)
 
     fun writeTo(editor: SharedPreferences.Editor): SharedPreferences.Editor {
+        val radial = radialMenu.sanitized()
         editor
+            .putInt(ModulePreferences.KEY_RADIAL_ICON_SIZE_DP, radial.iconSizeDp)
+            .putInt(ModulePreferences.KEY_RADIAL_RADIUS_DP, radial.radiusDp)
+            .putInt(ModulePreferences.KEY_RADIAL_RING_GAP_DP, radial.ringGapDp)
+            .putInt(ModulePreferences.KEY_RADIAL_RING_COUNT, radial.ringCount)
             .putBoolean(ModulePreferences.KEY_MODULE_ENABLED, enabled)
             .putBoolean(ModulePreferences.KEY_LEFT_CORNER_ENABLED, leftCornerEnabled)
             .putBoolean(ModulePreferences.KEY_RIGHT_CORNER_ENABLED, rightCornerEnabled)
@@ -107,7 +113,14 @@ internal data class ModuleSettingsSnapshot(
                 PinnedTargetCodec.decodeLegacy(preferences.getString(ModulePreferences.KEY_CORNER_PINS, "").orEmpty())
             }
             val bothCornersDisabled = !leftEnabled && !rightEnabled
+            val radialDefaults = RadialMenuSettings()
             return ModuleSettingsSnapshot(
+                radialMenu = RadialMenuSettings(
+                    iconSizeDp = preferences.getInt(ModulePreferences.KEY_RADIAL_ICON_SIZE_DP, radialDefaults.iconSizeDp),
+                    radiusDp = preferences.getInt(ModulePreferences.KEY_RADIAL_RADIUS_DP, radialDefaults.radiusDp),
+                    ringGapDp = preferences.getInt(ModulePreferences.KEY_RADIAL_RING_GAP_DP, radialDefaults.ringGapDp),
+                    ringCount = preferences.getInt(ModulePreferences.KEY_RADIAL_RING_COUNT, radialDefaults.ringCount),
+                ).sanitized(),
                 enabled = enabled,
                 leftCornerEnabled = if (bothCornersDisabled) true else leftEnabled,
                 rightCornerEnabled = if (bothCornersDisabled) true else rightEnabled,

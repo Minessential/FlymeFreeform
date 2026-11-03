@@ -1,5 +1,7 @@
 package io.github.mangi.flyna.framework
 
+import io.github.mangi.flyna.config.RadialMenuSettings
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -75,6 +77,9 @@ internal class FrameworkConnectionRepository(private val context: Context) {
 
     fun setHandleSwipeUpToMiniEnabled(enabled: Boolean) =
         updateSettings { it.copy(handleSwipeUpToMiniEnabled = enabled) }
+
+    fun setRadialMenu(settings: RadialMenuSettings) =
+        updateSettings { it.copy(radialMenu = settings.sanitized()) }
 
     fun setPreventMistouchInLandscape(enabled: Boolean) =
         updateSettings { it.copy(preventMistouchInLandscape = enabled) }

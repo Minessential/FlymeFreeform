@@ -17,6 +17,8 @@ import io.github.mangi.flyna.apps.AppSelectionPolicy
 import io.github.mangi.flyna.apps.SelectableEntry
 import io.github.mangi.flyna.config.ModuleSettingsSnapshot
 import io.github.mangi.flyna.config.PinnedTarget
+import io.github.mangi.flyna.config.screenShortEdgeDp
+import io.github.mangi.flyna.gesture.RadialMenuGeometry
 import java.text.Collator
 import java.util.Locale
 import java.util.concurrent.Executor
@@ -35,8 +37,10 @@ internal data class AppCatalogSnapshot(
     val panelApps: List<RadialEntry> = emptyList(),
     val settings: ModuleSettingsSnapshot = ModuleSettingsSnapshot(),
     val panelAppCount: Int = panelApps.size,
+    val shortEdgeDp: Int = 400,
 ) {
-    fun matches(settings: ModuleSettingsSnapshot): Boolean =
+    fun matches(settings: ModuleSettingsSnapshot, shortEdgeDp: Int): Boolean =
+        this.shortEdgeDp == shortEdgeDp && this.settings.radialMenu == settings.radialMenu &&
         this.settings.pinsSaved == settings.pinsSaved &&
             this.settings.pinnedTargets == settings.pinnedTargets
 }
@@ -65,11 +69,13 @@ internal class ColorOsAppCatalog(
         if (reloadApps) contentRevision.incrementAndGet()
         executor.execute {
             val revision = contentRevision.get()
+            val shortEdgeDp = screenShortEdgeDp(context)
             val cached = cachedContent
             val content =
                 if (cached != null && cached.revision == revision &&
                     cached.settings.pinsSaved == settings.pinsSaved &&
-                    cached.settings.pinnedTargets == settings.pinnedTargets
+                    cached.settings.pinnedTargets == settings.pinnedTargets &&
+                    cached.settings.radialMenu == settings.radialMenu && cached.shortEdgeDp == shortEdgeDp
                 ) {
                     cached
                 } else {
@@ -93,6 +99,7 @@ internal class ColorOsAppCatalog(
                     panelApps = initialPanel,
                     settings = settings,
                     panelAppCount = panelTargets.size,
+                    shortEdgeDp = content.shortEdgeDp,
                 ),
             )
         }
@@ -102,7 +109,11 @@ internal class ColorOsAppCatalog(
     fun ensurePanelApps(settings: ModuleSettingsSnapshot, onReady: (AppCatalogSnapshot) -> Unit) {
         executor.execute {
             val revision = contentRevision.get()
-            val content = cachedContent ?: loadContent(settings, revision) ?: return@execute
+            val content = cachedContent?.takeIf {
+                it.revision == revision && it.settings.pinsSaved == settings.pinsSaved &&
+                    it.settings.pinnedTargets == settings.pinnedTargets &&
+                    it.settings.radialMenu == settings.radialMenu && it.shortEdgeDp == screenShortEdgeDp(context)
+            } ?: loadContent(settings, revision) ?: return@execute
             cachedContent = content
             val panelTargets = content.panelCandidates.map { it.target }
             val panelEntries =
@@ -126,6 +137,7 @@ internal class ColorOsAppCatalog(
                         panelApps = panelEntries,
                         settings = settings,
                         panelAppCount = panelEntries.size,
+                        shortEdgeDp = content.shortEdgeDp,
                     ),
                 )
             }
@@ -133,6 +145,7 @@ internal class ColorOsAppCatalog(
     }
 
     private fun loadContent(settings: ModuleSettingsSnapshot, revision: Long): CatalogContent? {
+        val shortEdgeDp = screenShortEdgeDp(context)
         val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return null
         val user = Process.myUserHandle()
         val activities = launcherApps.getActivityList(null, user)
@@ -163,7 +176,7 @@ internal class ColorOsAppCatalog(
             AppSelectionPolicy.radialItems(
                 availablePins = settings.pinnedTargets.mapNotNull(byTarget::get),
                 identity = CandidateItem::target,
-                limit = io.github.mangi.flyna.config.ModulePreferences.MAX_PINNED_APPS,
+                limit = RadialMenuGeometry.calculate(settings.radialMenu, shortEdgeDp).pinnedCapacity,
             )
         val excluded = radialCandidates.mapTo(HashSet(), CandidateItem::target)
         val panelCandidates =
@@ -184,6 +197,7 @@ internal class ColorOsAppCatalog(
         return CatalogContent(
             revision = revision,
             settings = settings,
+            shortEdgeDp = shortEdgeDp,
             radialCandidates = radialCandidates,
             panelCandidates = panelCandidates,
             activityByComponent = activityByComponent,
@@ -251,6 +265,7 @@ internal class ColorOsAppCatalog(
     private data class CatalogContent(
         val revision: Long,
         val settings: ModuleSettingsSnapshot,
+        val shortEdgeDp: Int,
         val radialCandidates: List<CandidateItem>,
         val panelCandidates: List<CandidateItem>,
         val activityByComponent: Map<PinnedTarget, LauncherActivityInfo>,

@@ -1,5 +1,7 @@
 package io.github.mangi.flyna.viewmodel
 
+import io.github.mangi.flyna.config.RadialMenuSettings
+
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -62,6 +64,8 @@ internal class FlynaViewModel(private val container: AppContainer) : ViewModel()
 
     fun setHandleSwipeUpToMiniEnabled(enabled: Boolean) =
         frameworkRepository.setHandleSwipeUpToMiniEnabled(enabled)
+
+    fun setRadialMenu(settings: RadialMenuSettings) = frameworkRepository.setRadialMenu(settings)
 
     fun setPreventMistouchInLandscape(enabled: Boolean) = frameworkRepository.setPreventMistouchInLandscape(enabled)
 

@@ -65,7 +65,7 @@ internal fun <T> filterByQuery(
 internal fun togglePinnedTarget(
     current: List<PinnedTarget>,
     target: PinnedTarget,
-    maxCount: Int = ModulePreferences.MAX_PINNED_APPS,
+    maxCount: Int = ModulePreferences.FALLBACK_PINNED_CAPACITY,
 ): PinnedToggleResult {
     if (target in current) {
         return PinnedToggleResult(targets = current.filterNot { it == target })

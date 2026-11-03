@@ -19,6 +19,7 @@ import io.github.mangi.flyna.config.ModulePreferences
 import io.github.mangi.flyna.config.ModuleSettingsSnapshot
 import io.github.mangi.flyna.config.PinnedTarget
 import io.github.mangi.flyna.config.PinnedTargetCodec
+import io.github.mangi.flyna.config.screenShortEdgeDp
 import io.github.mangi.flyna.gesture.CornerSide
 import io.github.mangi.flyna.platform.DisplayCornerGeometry
 import io.github.mangi.flyna.hook.ModuleEnvironmentState
@@ -56,7 +57,7 @@ internal class ColorOsFreeformCoordinator(
         ColorOsAppCatalog(context, catalogExecutor, logger) { snapshot ->
             handler.post {
                 // 后台任务完成时配置可能已再次变化，旧结果不得覆盖新外观。
-                if (snapshot.matches(lastSettings)) {
+                if (snapshot.matches(lastSettings, screenShortEdgeDp(context))) {
                     catalogSnapshot = snapshot
                     overlay?.updateRadialAppearance(snapshot)
                 }
@@ -183,7 +184,7 @@ internal class ColorOsFreeformCoordinator(
             inputEnabled = true
             if ((resuming || selectionChanged) && settings.pinnedTargets.any { it is PinnedTarget.Sidebar }) entryCatalog.refresh()
             registerPointerListener()
-            if (resuming || selectionChanged || !catalogSnapshot.matches(settings) || catalogSnapshot.radialApps.isEmpty()) {
+            if (resuming || selectionChanged || !catalogSnapshot.matches(settings, screenShortEdgeDp(context)) || catalogSnapshot.radialApps.isEmpty()) {
                 appCatalog.refresh(settings, reloadApps = resuming || selectionChanged || catalogSnapshot.radialApps.isEmpty())
             }
         } else {

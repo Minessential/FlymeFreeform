@@ -150,6 +150,26 @@ class ModuleSettingsSnapshotTest {
     }
 
     @Test
+    fun radialMenuSettingsRoundTripAndSanitize() {
+        val preferences = InMemoryPreferences()
+        val radial = RadialMenuSettings(56, 350, 24, 3)
+        val expected = ModuleSettingsSnapshot(radialMenu = radial)
+        expected.writeTo(preferences.edit()).commit()
+        assertEquals(expected, ModuleSettingsSnapshot.readFrom(preferences))
+        assertEquals(RadialMenuSettings(), ModuleSettingsSnapshot.readFrom(InMemoryPreferences()).radialMenu)
+        val invalid = RadialMenuSettings(100, -5, -1, 0)
+        expected.copy(radialMenu = invalid).writeTo(preferences.edit()).commit()
+        assertEquals(invalid.sanitized(), ModuleSettingsSnapshot.readFrom(preferences).radialMenu)
+        val raw = InMemoryPreferences(
+            ModulePreferences.KEY_RADIAL_ICON_SIZE_DP to 100,
+            ModulePreferences.KEY_RADIAL_RADIUS_DP to -5,
+            ModulePreferences.KEY_RADIAL_RING_GAP_DP to -1,
+            ModulePreferences.KEY_RADIAL_RING_COUNT to 0,
+        )
+        assertEquals(invalid.sanitized(), ModuleSettingsSnapshot.readFrom(raw).radialMenu)
+    }
+
+    @Test
     fun preventionSwitchesRoundTripIndependently() {
         for (landscape in listOf(false, true)) {
             for (game in listOf(false, true)) {
