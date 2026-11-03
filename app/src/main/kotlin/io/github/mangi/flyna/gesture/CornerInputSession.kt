@@ -12,6 +12,7 @@ internal class CornerInputSession(
     var lastPreparedId: Long = 0L
         private set
 
+    private var repeatRequested = false
     private var preparedAt = 0L
     private var lastEventTime = 0L
 
@@ -29,15 +30,24 @@ internal class CornerInputSession(
         lastPreparedId = id
         this.id = id
         isActivated = false
+        repeatRequested = false
         preparedAt = now
         lastEventTime = time
         return true
     }
 
     fun activate(id: Long, time: Long, now: Long): Boolean {
-        if (!accepts(id, time, now) || isActivated) return false
+        if (!accepts(id, time, now) || isActivated || repeatRequested) return false
         lastEventTime = time
         isActivated = true
+        return true
+    }
+
+    /** 提示不能激活菜单；每个已准备的会话最多发送一次。 */
+    fun requireRepeat(id: Long, time: Long, now: Long): Boolean {
+        if (!accepts(id, time, now) || isActivated || repeatRequested) return false
+        lastEventTime = time
+        repeatRequested = true
         return true
     }
 
@@ -67,6 +77,7 @@ internal class CornerInputSession(
         id = 0L
         isActivated = false
         preparedAt = 0L
+        repeatRequested = false
         lastEventTime = 0L
         return previous
     }

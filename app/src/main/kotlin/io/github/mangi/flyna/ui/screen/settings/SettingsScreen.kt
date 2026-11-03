@@ -80,6 +80,8 @@ internal fun SettingsScreen(
     onHandleSwipeUpToMiniEnabledChange: (Boolean) -> Unit,
     onPauseInLandscapeChange: (Boolean) -> Unit,
     onPauseInGameModeChange: (Boolean) -> Unit,
+    onPreventMistouchInLandscapeChange: (Boolean) -> Unit,
+    onPreventMistouchInGameModeChange: (Boolean) -> Unit,
     onNavigateTheme: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
@@ -243,6 +245,18 @@ internal fun SettingsScreen(
                             startAction = { SettingIcon(MiuixIcons.Glass.RotateLeft, featuresEnabled) },
                         )
                     },
+                    CardItem("preventMistouchLandscape") {
+                        SwitchPreference(
+                            checked = state.settings.preventMistouchInLandscape,
+                            onCheckedChange = onPreventMistouchInLandscapeChange,
+                            title = stringResource(R.string.prevent_mistouch_in_landscape_title),
+                            summary = stringResource(R.string.prevent_mistouch_in_landscape_summary),
+                            enabled = featuresEnabled && !state.settings.pauseInLandscape,
+                            startAction = {
+                                SettingIcon(MiuixIcons.Glass.RotateLeft, featuresEnabled && !state.settings.pauseInLandscape)
+                            },
+                        )
+                    },
                     CardItem("pauseGameMode") {
                         SwitchPreference(
                             checked = state.settings.pauseInGameMode,
@@ -250,6 +264,18 @@ internal fun SettingsScreen(
                             title = stringResource(R.string.pause_in_game_mode_title),
                             enabled = featuresEnabled,
                             startAction = { SettingIcon(MiuixIcons.Glass.GameConsole, featuresEnabled) },
+                        )
+                    },
+                    CardItem("preventMistouchGameMode") {
+                        SwitchPreference(
+                            checked = state.settings.preventMistouchInGameMode,
+                            onCheckedChange = onPreventMistouchInGameModeChange,
+                            title = stringResource(R.string.prevent_mistouch_in_game_mode_title),
+                            summary = stringResource(R.string.prevent_mistouch_in_game_mode_summary),
+                            enabled = featuresEnabled && !state.settings.pauseInGameMode,
+                            startAction = {
+                                SettingIcon(MiuixIcons.Glass.GameConsole, featuresEnabled && !state.settings.pauseInGameMode)
+                            },
                         )
                     },
                 ),

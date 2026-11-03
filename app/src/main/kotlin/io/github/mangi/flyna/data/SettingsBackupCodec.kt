@@ -42,6 +42,8 @@ internal data class FlynaBackupPayload(
         val handleSwipeUpToMiniEnabled: Boolean = ModulePreferences.DEFAULT_HANDLE_SWIPE_UP_TO_MINI_ENABLED,
         val pauseInLandscape: Boolean = ModulePreferences.DEFAULT_PAUSE_IN_LANDSCAPE,
         val pauseInGameMode: Boolean = ModulePreferences.DEFAULT_PAUSE_IN_GAME_MODE,
+        val preventMistouchInLandscape: Boolean = ModulePreferences.DEFAULT_PREVENT_MISTOUCH,
+        val preventMistouchInGameMode: Boolean = ModulePreferences.DEFAULT_PREVENT_MISTOUCH,
     )
 
     companion object {
@@ -92,6 +94,8 @@ internal object SettingsBackupCodec {
                     handleSwipeUpToMiniEnabled = settings.handleSwipeUpToMiniEnabled,
                     pauseInLandscape = settings.pauseInLandscape,
                     pauseInGameMode = settings.pauseInGameMode,
+                    preventMistouchInLandscape = settings.preventMistouchInLandscape,
+                    preventMistouchInGameMode = settings.preventMistouchInGameMode,
                 )
             },
         )
@@ -133,6 +137,8 @@ internal object SettingsBackupCodec {
                 handleSwipeUpToMiniEnabled = m.handleSwipeUpToMiniEnabled,
                 pauseInLandscape = m.pauseInLandscape,
                 pauseInGameMode = m.pauseInGameMode,
+                preventMistouchInLandscape = m.preventMistouchInLandscape,
+                preventMistouchInGameMode = m.preventMistouchInGameMode,
             )
         }
         return DecodedBackup(themeConfig = themeConfig, moduleSettings = moduleSettings)

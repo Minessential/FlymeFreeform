@@ -76,6 +76,12 @@ internal class FrameworkConnectionRepository(private val context: Context) {
     fun setHandleSwipeUpToMiniEnabled(enabled: Boolean) =
         updateSettings { it.copy(handleSwipeUpToMiniEnabled = enabled) }
 
+    fun setPreventMistouchInLandscape(enabled: Boolean) =
+        updateSettings { it.copy(preventMistouchInLandscape = enabled) }
+
+    fun setPreventMistouchInGameMode(enabled: Boolean) =
+        updateSettings { it.copy(preventMistouchInGameMode = enabled) }
+
     fun setPauseInLandscape(enabled: Boolean) =
         updateSettings { it.copy(pauseInLandscape = enabled) }
 

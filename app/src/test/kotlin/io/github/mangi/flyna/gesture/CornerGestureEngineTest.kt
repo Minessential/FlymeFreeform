@@ -121,6 +121,101 @@ class CornerGestureEngineTest {
     }
 
     @Test
+    fun protectedSwipePromptsOnceAndCannotOpenOrCommitMenu() {
+        val engine = CornerGestureEngine()
+        engine.down(0, 16f, 1984f, config, 0L, requiresConfirmation = true)
+        assertEquals(GestureAction.RequireRepeat, engine.move(0, 1, 32f, 1976f, config, 100L))
+        assertFalse(engine.isMenuReady)
+        assertEquals(GesturePhase.AwaitingRepeat, engine.phase)
+        assertEquals(GestureAction.Ignore, engine.move(0, 1, 40f, 1968f, config, 150L))
+        engine.setSelection(1)
+        assertEquals(null, engine.selectedIndex)
+        assertEquals(GestureAction.Ignore, engine.up(0))
+        assertFalse(engine.isMenuReady)
+    }
+
+    @Test
+    fun secondSwipeOnSameSideActivatesAndConsumesConfirmation() {
+        val engine = CornerGestureEngine()
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 100L))
+        assertTrue(swipe(engine, 2100L) is GestureAction.Activate)
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 2200L))
+    }
+
+    @Test
+    fun confirmationExpiresAndMustBeRepeatedOnSameSide() {
+        val expired = CornerGestureEngine()
+        swipe(expired, 100L)
+        assertEquals(GestureAction.RequireRepeat, swipe(expired, 2101L))
+
+        val switched = CornerGestureEngine()
+        swipe(switched, 100L)
+        assertEquals(GestureAction.RequireRepeat, swipe(switched, 200L, right = true))
+        assertTrue(swipe(switched, 300L, right = true) is GestureAction.Activate)
+    }
+
+    @Test
+    fun invalidGesturesDoNotCountAsFirstSwipe() {
+        val engine = CornerGestureEngine()
+        engine.down(0, 16f, 1984f, config, 0L, requiresConfirmation = true)
+        engine.move(0, 1, 20f, 1980f, config, 100L)
+        engine.up(0)
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 200L))
+
+        engine.resetConfirmation()
+        engine.down(0, 16f, 1984f, config, 0L, requiresConfirmation = true)
+        engine.move(0, 2, 32f, 1976f, config, 300L)
+        engine.up(0)
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 400L))
+    }
+
+    @Test
+    fun cancelledFirstSwipeDoesNotUnlockNextSwipe() {
+        val engine = CornerGestureEngine()
+        engine.down(0, 16f, 1984f, config, 0L, requiresConfirmation = true)
+        engine.move(0, 1, 32f, 1976f, config, 100L)
+        engine.cancel()
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 200L))
+    }
+
+    @Test
+    fun missingUpDoesNotTurnOneStreamIntoTwoSwipes() {
+        val engine = CornerGestureEngine()
+        engine.down(0, 16f, 1984f, config, 0L, requiresConfirmation = true)
+        engine.move(0, 1, 32f, 1976f, config, 100L)
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 200L))
+    }
+
+    @Test
+    fun environmentResetAndUnprotectedGestureDiscardOldConfirmation() {
+        val engine = CornerGestureEngine()
+        swipe(engine, 100L)
+        engine.resetConfirmation()
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 200L))
+        engine.down(0, 16f, 1984f, config, 0L)
+        assertTrue(engine.move(0, 1, 32f, 1976f, config, 300L) is GestureAction.Activate)
+        engine.up(0)
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 400L))
+    }
+
+    @Test
+    fun resetAndCancelAfterCompletedFirstSwipeDiscardConfirmation() {
+        val engine = CornerGestureEngine()
+        swipe(engine, 100L)
+        engine.cancel()
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 200L))
+        engine.resetConfirmation()
+        assertEquals(GestureAction.RequireRepeat, swipe(engine, 300L))
+    }
+
+    private fun swipe(engine: CornerGestureEngine, time: Long, right: Boolean = false): GestureAction {
+        engine.down(0, if (right) 984f else 16f, 1984f, config, (time - 10L).coerceAtLeast(0L), requiresConfirmation = true)
+        val action = engine.move(0, 1, if (right) 968f else 32f, 1976f, config, time)
+        engine.up(0)
+        return action
+    }
+
+    @Test
     fun menuDistanceFollowsTouchSlopAndIgnoresArcLength() {
         val small = AdaptiveCornerGestureConfig.create(region, 10f, 2f, true, true)
         val wide = AdaptiveCornerGestureConfig.create(region.copy(arcLength = 160f), 10f, 2f, true, true)

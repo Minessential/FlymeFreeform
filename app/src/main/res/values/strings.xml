@@ -149,4 +149,8 @@
     <string name="about_title">关于</string>
     <string name="about_version_format">v%1$s (%2$s)</string>
     <string name="about_open_source_title">开放源代码许可</string>
+    <string name="prevent_mistouch_in_landscape_title">横屏时防误触</string>
+    <string name="prevent_mistouch_in_landscape_summary">横屏时，需在 2 秒内从同一侧滑动两次才唤出菜单</string>
+    <string name="prevent_mistouch_in_game_mode_title">游戏模式时防误触</string>
+    <string name="prevent_mistouch_in_game_mode_summary">游戏模式时，需在 2 秒内从同一侧滑动两次才唤出菜单</string>
 </resources>

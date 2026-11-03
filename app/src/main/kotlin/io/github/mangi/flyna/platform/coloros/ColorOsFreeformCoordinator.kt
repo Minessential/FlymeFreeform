@@ -14,6 +14,7 @@ import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
+import android.widget.Toast
 import io.github.mangi.flyna.config.ModulePreferences
 import io.github.mangi.flyna.config.ModuleSettingsSnapshot
 import io.github.mangi.flyna.config.PinnedTarget
@@ -108,6 +109,7 @@ internal class ColorOsFreeformCoordinator(
     private var pointerGeneration = 0L
     private var overlay: CornerRadialOverlayView? = null
     private var morePanelActive = false
+    private var repeatToast: Toast? = null
     private var lastSettings = ModuleSettingsSnapshot(enabled = false)
     private var inputEnabled = false
     private val inputEndpoint = ColorOsCornerInputEndpoint(
@@ -170,6 +172,7 @@ internal class ColorOsFreeformCoordinator(
     }
 
     private fun applySettings(settings: ModuleSettingsSnapshot) {
+        cancelRepeatToast()
         val selectionChanged =
             settings.pinsSaved != lastSettings.pinsSaved ||
                 settings.pinnedTargets != lastSettings.pinnedTargets
@@ -260,6 +263,7 @@ internal class ColorOsFreeformCoordinator(
             return
         }
         when (what) {
+            CornerInputProtocol.REQUIRE_REPEAT -> showRepeatToast()
             CornerInputProtocol.ACTIVATE -> {
                 showOverlay(side, x, y)
                 if (overlay == null) inputEndpoint.invalidate()
@@ -272,11 +276,28 @@ internal class ColorOsFreeformCoordinator(
         }
     }
 
+    private fun cancelRepeatToast() {
+        val toast = repeatToast
+        repeatToast = null
+        try { toast?.cancel() }
+        catch (exception: RuntimeException) { logger(Log.WARN, "GESTURE_REPEAT_TOAST_FAILED", exception) }
+    }
+
+    private fun showRepeatToast() {
+        cancelRepeatToast()
+        try {
+            repeatToast = Toast.makeText(context, "请再划一次", Toast.LENGTH_SHORT).also { it.show() }
+        } catch (exception: RuntimeException) {
+            logger(Log.WARN, "GESTURE_REPEAT_TOAST_FAILED", exception)
+        }
+    }
+
     private fun showOverlay(
         side: io.github.mangi.flyna.gesture.CornerSide,
         x: Float,
         y: Float,
     ) {
+        cancelRepeatToast()
         entryLaunchGeneration++
         entryCatalog.cancelLaunch()
         removeOverlay()

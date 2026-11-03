@@ -11,6 +11,7 @@ internal enum class GesturePhase {
     Idle,
     Armed,
     Yielded,
+    AwaitingRepeat,
     Revealing,
     Selecting,
     Committing,
@@ -21,6 +22,7 @@ internal enum class GesturePhase {
 internal sealed interface GestureAction {
     data object Ignore : GestureAction
     data object PassThrough : GestureAction
+    data object RequireRepeat : GestureAction
     data class Activate(
         val side: CornerSide,
         val originX: Float,
@@ -75,6 +77,9 @@ internal class CornerGestureEngine {
     private var originY = 0f
     private var side: CornerSide? = null
     private var downTimeMillis = 0L
+    private var requiresConfirmation = false
+    private var confirmationSide: CornerSide? = null
+    private var confirmationTime = 0L
 
     fun down(
         pointerId: Int,
@@ -82,8 +87,12 @@ internal class CornerGestureEngine {
         y: Float,
         config: CornerGestureConfig,
         eventTimeMillis: Long,
+        requiresConfirmation: Boolean = false,
     ): GestureAction {
+        // 缺少 UP 的旧流不能被新的 DOWN 当作第二次滑动。
+        if (side != null || !requiresConfirmation) resetConfirmation()
         reset()
+        this.requiresConfirmation = requiresConfirmation
         val detectedSide = detectSide(x, y, config) ?: return GestureAction.PassThrough
         this.pointerId = pointerId
         originX = x
@@ -107,6 +116,8 @@ internal class CornerGestureEngine {
             return reject()
         }
 
+        if (phase == GesturePhase.AwaitingRepeat) return GestureAction.Ignore
+
         val inward = if (activeSide == CornerSide.Left) x - originX else originX - x
         val upward = originY - y
         if (inward < -config.reverseTolerance || upward < -config.reverseTolerance) {
@@ -116,6 +127,17 @@ internal class CornerGestureEngine {
             if (eventTimeMillis < downTimeMillis) return reject()
             // 边缘 DOWN 已被接管；向内横滑与上滑共用展开阈值，避免横滑只吞输入却不显示菜单。
             if (max(inward, upward) < config.activationDistance) return GestureAction.Ignore
+            if (requiresConfirmation) {
+                val confirmed = confirmationSide == activeSide &&
+                    eventTimeMillis - confirmationTime in 0L..CONFIRMATION_TIMEOUT_MS
+                resetConfirmation()
+                if (!confirmed) {
+                    confirmationSide = activeSide
+                    confirmationTime = eventTimeMillis
+                    phase = GesturePhase.AwaitingRepeat
+                    return GestureAction.RequireRepeat
+                }
+            }
             phase = GesturePhase.Revealing
             return GestureAction.Activate(activeSide, originX, originY, x, y)
         }
@@ -130,6 +152,10 @@ internal class CornerGestureEngine {
             reset()
             return GestureAction.PassThrough
         }
+        if (phase == GesturePhase.AwaitingRepeat) {
+            reset()
+            return GestureAction.Ignore
+        }
         // 边缘点击或短滑仅结束会话，不能提交一个不可见的选择。
         if (!isMenuReady) return cancel()
         val selection = selectedIndex
@@ -139,6 +165,7 @@ internal class CornerGestureEngine {
     }
 
     fun cancel(): GestureAction {
+        resetConfirmation()
         val wasTracking = side != null
         clearTracking(if (wasTracking) GesturePhase.Cancelling else GesturePhase.Idle)
         return if (wasTracking) GestureAction.Cancel else GestureAction.PassThrough
@@ -151,7 +178,14 @@ internal class CornerGestureEngine {
     val isMenuReady: Boolean
         get() = phase == GesturePhase.Revealing || phase == GesturePhase.Selecting
 
+    /** 环境或设置变化后，不得沿用旧确认机会。 */
+    fun resetConfirmation() {
+        confirmationSide = null
+        confirmationTime = 0L
+    }
+
     private fun reject(): GestureAction {
+        resetConfirmation()
         if (isMenuReady) return cancel()
         clearTracking(GesturePhase.Yielded)
         return GestureAction.PassThrough
@@ -178,5 +212,10 @@ internal class CornerGestureEngine {
         originY = 0f
         side = null
         downTimeMillis = 0L
+        requiresConfirmation = false
+    }
+
+    private companion object {
+        const val CONFIRMATION_TIMEOUT_MS = 2_000L
     }
 }

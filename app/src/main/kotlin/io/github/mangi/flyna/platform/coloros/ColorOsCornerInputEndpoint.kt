@@ -133,6 +133,7 @@ internal class ColorOsCornerInputEndpoint(
         }
         val activeSide = side ?: return
         when (message.what) {
+            CornerInputProtocol.REQUIRE_REPEAT -> if (session.requireRepeat(id, time, now)) deliver(message.what, activeSide, x, y)
             CornerInputProtocol.ACTIVATE -> if (session.activate(id, time, now)) deliver(message.what, activeSide, x, y)
             CornerInputProtocol.MOVE -> if (session.move(id, time, now)) deliver(message.what, activeSide, x, y)
             CornerInputProtocol.UP -> {

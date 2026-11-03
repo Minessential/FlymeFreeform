@@ -20,6 +20,7 @@ internal object CornerInputProtocol {
     const val MOVE = 6
     const val UP = 7
     const val CANCEL = 8
+    const val REQUIRE_REPEAT = 9
     const val ID = "id"
     const val TIME = "time"
     const val X = "x"

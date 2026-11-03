@@ -91,6 +91,16 @@ internal class SystemUiCornerInputClient(
         return id
     }
 
+    fun requireRepeat(id: Long, x: Float, y: Float, time: Long): Boolean {
+        checkThread()
+        // PREPARE 与提示使用同一 Messenger 顺序发送；无需等待 ACCEPT，避免快速抬手丢失提示。
+        val session = current?.takeIf { it.id == id && !it.activated && !it.repeatSent }
+            ?: return false
+        if (!send(CornerInputProtocol.REQUIRE_REPEAT, id, time, x, y)) return false
+        session.repeatSent = true
+        return true
+    }
+
     fun activate(id: Long, x: Float, y: Float, time: Long): Boolean {
         checkThread()
         val session = current?.takeIf { it.id == id && it.prepared } ?: return false
@@ -277,6 +287,7 @@ internal class SystemUiCornerInputClient(
     private class Session(val id: Long, var onPrepared: ((Boolean) -> Unit)?) {
         var prepared = false
         var activated = false
+        var repeatSent = false
     }
 
     private data class Sample(val id: Long, val time: Long, val x: Float, val y: Float)

@@ -40,6 +40,8 @@ class SettingsBackupCodecTest {
             handleSwipeUpToMiniEnabled = false,
             pauseInLandscape = true,
             pauseInGameMode = false,
+            preventMistouchInLandscape = true,
+            preventMistouchInGameMode = true,
         )
 
         val encoded = SettingsBackupCodec.encode(theme, settings)
@@ -84,6 +86,24 @@ class SettingsBackupCodecTest {
         assertEquals(ModulePreferences.MAX_CORNER_ARC_LENGTH_DP, module.cornerArcLengthDp)
         assertEquals(ModulePreferences.MIN_CORNER_ARC_WIDTH_DP, module.cornerArcWidthDp)
         assertEquals(OutsideTapCloseMode.Disabled, module.outsideTapCloseMode)
+        assertEquals(false, module.preventMistouchInLandscape)
+        assertEquals(false, module.preventMistouchInGameMode)
+    }
+
+    @Test
+    fun preventionSwitchesRoundTripIndependently() {
+        for (landscape in listOf(false, true)) {
+            for (game in listOf(false, true)) {
+                val settings = ModuleSettingsSnapshot(
+                    preventMistouchInLandscape = landscape,
+                    preventMistouchInGameMode = game,
+                )
+                val encoded = SettingsBackupCodec.encode(ThemeConfig(), settings)
+                assertTrue(encoded.contains("\"preventMistouchInLandscape\": $landscape"))
+                assertTrue(encoded.contains("\"preventMistouchInGameMode\": $game"))
+                assertEquals(settings, requireNotNull(SettingsBackupCodec.decode(encoded)).moduleSettings)
+            }
+        }
     }
 
     @Test

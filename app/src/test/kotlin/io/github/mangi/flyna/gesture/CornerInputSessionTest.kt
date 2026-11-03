@@ -22,6 +22,34 @@ class CornerInputSessionTest {
     }
 
     @Test
+    fun repeatPromptRequiresPreparedSessionAndNeverActivatesOrCommits() {
+        val state = CornerInputSession()
+        assertFalse(state.requireRepeat(1L, 100L, 100L))
+        assertTrue(state.prepare(1L, 100L, 100L))
+        assertFalse(state.requireRepeat(2L, 110L, 110L))
+        assertTrue(state.requireRepeat(1L, 110L, 110L))
+        assertFalse(state.isActivated)
+        assertFalse(state.requireRepeat(1L, 120L, 120L))
+        assertFalse(state.activate(1L, 120L, 120L))
+        assertFalse(state.move(1L, 120L, 120L))
+        assertFalse(state.up(1L, 130L, 130L))
+        assertEquals(0L, state.id)
+        assertTrue(state.prepare(2L, 140L, 140L))
+        assertTrue(state.activate(2L, 150L, 150L))
+        assertFalse(state.requireRepeat(2L, 160L, 160L))
+    }
+
+    @Test
+    fun repeatPromptRejectsExpiredStaleAndOutOfOrderSamples() {
+        val state = CornerInputSession()
+        state.prepare(1L, 100L, 100L)
+        assertFalse(state.requireRepeat(1L, 99L, 110L))
+        assertFalse(state.requireRepeat(1L, 100L, 601L))
+        assertFalse(state.requireRepeat(1L, 15_100L, 15_100L))
+        assertEquals(0L, state.id)
+    }
+
+    @Test
     fun upBeforePrepareOrBeforeActivationNeverCommits() {
         val state = CornerInputSession()
         assertFalse(state.up(1L, 100L, 100L))

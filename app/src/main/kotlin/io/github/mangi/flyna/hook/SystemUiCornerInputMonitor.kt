@@ -70,6 +70,8 @@ internal class SystemUiCornerInputMonitor(
             isAccessible = true
         }
     private val bindings = linkedMapOf<CornerSide, CornerBinding>()
+    // 两个热区共用确认机会，换侧必须重新确认。
+    private val gestureEngine = CornerGestureEngine()
 
     private var settings = ModuleSettingsSnapshot(enabled = false)
     private var pendingSettings: ModuleSettingsSnapshot? = null
@@ -80,6 +82,7 @@ internal class SystemUiCornerInputMonitor(
         context, mainHandler,
         log = { priority, code, error -> module.log(priority, TAG, code, error) },
         onDisconnected = {
+            gestureEngine.resetConfirmation()
             bindings.values.forEach { it.view.cancelStream() }
             publishReadiness()
         },
@@ -114,6 +117,7 @@ internal class SystemUiCornerInputMonitor(
 
     private fun acceptSettings(snapshot: ModuleSettingsSnapshot) {
         ensureMainThread()
+        gestureEngine.resetConfirmation()
         if (environmentState.isGestureAllowed() && bindings.values.any { it.view.streamActive }) {
             pendingSettings = snapshot
             return
@@ -123,6 +127,7 @@ internal class SystemUiCornerInputMonitor(
 
     private fun applySettings(snapshot: ModuleSettingsSnapshot) {
         ensureMainThread()
+        gestureEngine.resetConfirmation()
         sideBackHook.update(null, false, false)
         settings = snapshot
         pendingSettings = null
@@ -182,6 +187,13 @@ internal class SystemUiCornerInputMonitor(
                 side = side,
                 triggerRegion = region,
                 canClaim = { canClaim(side) },
+                requiresConfirmation = environmentState::requiresGestureConfirmation,
+                engine = gestureEngine,
+                cancelOtherStreams = {
+                    bindings.filterKeys { it != side }.values.forEach { binding ->
+                        if (binding.view.streamActive) binding.view.resetTracking()
+                    }
+                },
                 pilfer = ::pilfer,
                 client = inputClient,
                 releaseUnclaimed = { identity ->
@@ -299,12 +311,14 @@ internal class SystemUiCornerInputMonitor(
         private val side: CornerSide,
         var triggerRegion: CornerTriggerRegion,
         private val canClaim: () -> Boolean,
+        private val requiresConfirmation: () -> Boolean,
+        private val engine: CornerGestureEngine,
+        private val cancelOtherStreams: () -> Unit,
         private val pilfer: (View) -> Boolean,
         private val client: SystemUiCornerInputClient,
         private val releaseUnclaimed: (CornerStreamIdentity) -> Unit,
         private val onStreamFinished: () -> Unit,
     ) : View(context) {
-        private val engine = CornerGestureEngine()
         private val handoff = CornerInputHandoff()
         private val stream = CornerStreamTracker()
         private var config: CornerGestureConfig? = null
@@ -334,6 +348,7 @@ internal class SystemUiCornerInputMonitor(
                     val previousIdentity = stream.identity
                     if (!stream.begin(event.deviceId, ColorOsInputEventDisplay.read(event), event.getPointerId(0),
                             event.eventTime, event.rawX, event.rawY)) return true
+                    cancelOtherStreams()
                     cancelStream(previousIdentity)
                     client.requestConnection()
                     if (event.pointerCount != 1 || event.getToolType(0) != MotionEvent.TOOL_TYPE_FINGER || !canClaim()) {
@@ -347,7 +362,10 @@ internal class SystemUiCornerInputMonitor(
                         metrics.density, side == CornerSide.Left, side == CornerSide.Right,
                     )
                     pointerId = event.getPointerId(0)
-                    engine.down(pointerId, event.rawX, event.rawY, candidate, event.eventTime)
+                    engine.down(
+                        pointerId, event.rawX, event.rawY, candidate, event.eventTime,
+                        requiresConfirmation = requiresConfirmation(),
+                    )
                     if (engine.phase != GesturePhase.Armed) {
                         stream.identity?.let(releaseUnclaimed)
                         return true
@@ -394,6 +412,12 @@ internal class SystemUiCornerInputMonitor(
                     latestY = event.getRawY(index)
                     latestTime = event.eventTime
                     when (engine.move(pointerId, event.pointerCount, latestX, latestY, current, latestTime)) {
+                        GestureAction.RequireRepeat -> {
+                            if (!client.requireRepeat(session, latestX, latestY, latestTime)) {
+                                cancelStream()
+                                onStreamFinished()
+                            }
+                        }
                         is GestureAction.Activate -> advanceGesture()
                         is GestureAction.Update -> {
                             if (!handoff.isActive) advanceGesture()
@@ -409,7 +433,11 @@ internal class SystemUiCornerInputMonitor(
                         client.finish(session, event.rawX, event.rawY, event.eventTime)
                         session = 0L
                     }
-                    resetTracking()
+                    if (tracking) {
+                        if (canClaim()) engine.up(event.getPointerId(event.actionIndex)) else engine.cancel()
+                    }
+                    cancelStream(preserveConfirmation = true)
+                    stream.finish()
                     onStreamFinished()
                 }
                 MotionEvent.ACTION_CANCEL -> { resetTracking(); onStreamFinished() }
@@ -428,7 +456,11 @@ internal class SystemUiCornerInputMonitor(
             }
         }
 
-        fun cancelStream(identity: CornerStreamIdentity? = stream.identity) {
+        fun cancelStream(
+            identity: CornerStreamIdentity? = stream.identity,
+            preserveConfirmation: Boolean = false,
+        ) {
+            if (tracking && !preserveConfirmation) engine.cancel()
             if (tracking && !handoff.isClaimed) identity?.let(releaseUnclaimed)
             generation++
             val id = session
@@ -437,7 +469,6 @@ internal class SystemUiCornerInputMonitor(
             handoff.reset()
             config = null
             pointerId = -1
-            engine.cancel()
             if (id != 0L) client.cancel(id)
         }
 
