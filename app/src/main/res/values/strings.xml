@@ -172,4 +172,8 @@
     <string name="ms_value">%1$d 毫秒</string>
     <string name="hide_system_sidebar_ui_title">隐藏系统侧边栏界面</string>
     <string name="hide_system_sidebar_ui_summary">隐藏智能侧边栏浮标并释放其使用的边缘手势区域</string>
+    <string name="about_github_current_title">当前仓库（GitHub）</string>
+    <string name="about_github_current_summary">Minessential/FlymeFreeform</string>
+    <string name="about_github_upstream_title">上游仓库（GitHub）</string>
+    <string name="about_github_upstream_summary">Mangi-11/FlymeFreeform</string>
 </resources>

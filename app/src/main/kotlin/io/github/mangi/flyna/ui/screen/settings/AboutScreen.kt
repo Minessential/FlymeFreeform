@@ -313,6 +313,22 @@ private fun AboutContent(
                                     .padding(horizontal = 12.dp)
                                     .padding(bottom = 12.dp),
                             ) {
+                                listOf(
+                                    Triple(R.string.about_github_current_title, R.string.about_github_current_summary, CURRENT_REPO_URL),
+                                    Triple(R.string.about_github_upstream_title, R.string.about_github_upstream_summary, UPSTREAM_REPO_URL),
+                                ).forEach { (title, summary, url) ->
+                                    ArrowPreference(
+                                        title = stringResource(title),
+                                        summary = stringResource(summary),
+                                        onClick = {
+                                            try {
+                                                uriHandler.openUri(url)
+                                            } catch (_: IllegalArgumentException) {
+                                            } catch (_: ActivityNotFoundException) {
+                                            }
+                                        },
+                                    )
+                                }
                                 OPEN_SOURCE_ITEMS.forEach { (name, url) ->
                                     ArrowPreference(
                                         title = name,
@@ -347,6 +363,9 @@ private fun AboutContent(
         }
     }
 }
+
+private const val CURRENT_REPO_URL = "https://github.com/Minessential/FlymeFreeform"
+private const val UPSTREAM_REPO_URL = "https://github.com/Mangi-11/FlymeFreeform"
 
 private val OPEN_SOURCE_ITEMS = listOf(
     "Flyna" to "https://github.com/Mangi-11/Flyna",
