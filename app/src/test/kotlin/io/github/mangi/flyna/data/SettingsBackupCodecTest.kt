@@ -29,6 +29,7 @@ class SettingsBackupCodecTest {
             radialMenu = io.github.mangi.flyna.config.RadialMenuSettings(56, 350, 24, 3, 20),
             enabled = true,
             shortcutHoverDelayMs = 850,
+            hideSystemSidebarUi = true,
             leftCornerEnabled = false,
             rightCornerEnabled = true,
             cornerArcLengthDp = 120,
@@ -90,6 +91,7 @@ class SettingsBackupCodecTest {
         assertEquals(OutsideTapCloseMode.Disabled, module.outsideTapCloseMode)
         assertEquals(io.github.mangi.flyna.config.RadialMenuSettings(), module.radialMenu)
         assertEquals(550, module.shortcutHoverDelayMs)
+        assertEquals(false, module.hideSystemSidebarUi)
         assertEquals(false, module.preventMistouchInLandscape)
         assertEquals(false, module.preventMistouchInGameMode)
     }

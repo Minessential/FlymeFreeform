@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity() {
                     onPreventMistouchInGameModeChange = viewModel::setPreventMistouchInGameMode,
                     onRadialMenuChange = viewModel::setRadialMenu,
                     onShortcutHoverDelayChange = viewModel::setShortcutHoverDelayMs,
+                    onHideSystemSidebarUiChange = viewModel::setHideSystemSidebarUi,
                     onRequestScopes = viewModel::requestMissingScopes,
                     onPinnedTargetsChange = viewModel::setPinnedTargets,
                     onExportBackup = {

@@ -88,6 +88,7 @@ internal fun SettingsScreen(
     onPreventMistouchInGameModeChange: (Boolean) -> Unit,
     onRadialMenuChange: (RadialMenuSettings) -> Unit,
     onShortcutHoverDelayChange: (Int) -> Unit,
+    onHideSystemSidebarUiChange: (Boolean) -> Unit,
     onNavigateTheme: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
@@ -249,6 +250,16 @@ internal fun SettingsScreen(
             groupedCardItems(
                 keyPrefix = "settings_window",
                 items = listOf(
+                    CardItem("hideSystemSidebar") {
+                        SwitchPreference(
+                            checked = state.settings.hideSystemSidebarUi,
+                            onCheckedChange = onHideSystemSidebarUiChange,
+                            title = stringResource(R.string.hide_system_sidebar_ui_title),
+                            summary = stringResource(R.string.hide_system_sidebar_ui_summary),
+                            enabled = featuresEnabled,
+                            startAction = { SettingIcon(MiuixIcons.Glass.IcSmallWindow, featuresEnabled) },
+                        )
+                    },
                     CardItem("outsideTap") {
                         GlassDropdownPreference(
                             title = stringResource(R.string.outside_tap_close_title),

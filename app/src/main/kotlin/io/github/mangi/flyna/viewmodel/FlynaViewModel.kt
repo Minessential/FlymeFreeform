@@ -65,6 +65,8 @@ internal class FlynaViewModel(private val container: AppContainer) : ViewModel()
     fun setHandleSwipeUpToMiniEnabled(enabled: Boolean) =
         frameworkRepository.setHandleSwipeUpToMiniEnabled(enabled)
 
+    fun setHideSystemSidebarUi(enabled: Boolean) = frameworkRepository.setHideSystemSidebarUi(enabled)
+
     fun setShortcutHoverDelayMs(value: Int) = frameworkRepository.setShortcutHoverDelayMs(value)
 
     fun setRadialMenu(settings: RadialMenuSettings) = frameworkRepository.setRadialMenu(settings)

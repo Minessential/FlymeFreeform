@@ -78,6 +78,9 @@ internal class FrameworkConnectionRepository(private val context: Context) {
     fun setHandleSwipeUpToMiniEnabled(enabled: Boolean) =
         updateSettings { it.copy(handleSwipeUpToMiniEnabled = enabled) }
 
+    fun setHideSystemSidebarUi(enabled: Boolean) =
+        updateSettings { it.copy(hideSystemSidebarUi = enabled) }
+
     fun setShortcutHoverDelayMs(value: Int) =
         updateSettings { it.copy(shortcutHoverDelayMs = ModulePreferences.coerceShortcutHoverDelayMs(value)) }
 

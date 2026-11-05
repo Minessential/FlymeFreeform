@@ -51,6 +51,7 @@ class ModuleSettingsSnapshotTest {
 
         assertEquals(84, snapshot.cornerArcLengthDp)
         assertEquals(550, snapshot.shortcutHoverDelayMs)
+        assertFalse(snapshot.hideSystemSidebarUi)
         assertEquals(12, snapshot.cornerArcWidthDp)
         assertEquals(OutsideTapCloseMode.SingleTap, snapshot.outsideTapCloseMode)
         assertTrue(snapshot.handleSwipeUpToMiniEnabled)
@@ -148,6 +149,16 @@ class ModuleSettingsSnapshotTest {
 
         val allowBoth = defaults.copy(pauseInLandscape = false, pauseInGameMode = false)
         assertFalse(allowBoth.isPausedByEnvironment(landscape = true, gameMode = true))
+    }
+
+    @Test
+    fun hideSystemSidebarUiRoundTripsIndependently() {
+        for (hidden in listOf(false, true)) {
+            val preferences = InMemoryPreferences()
+            val expected = ModuleSettingsSnapshot(hideSystemSidebarUi = hidden)
+            expected.writeTo(preferences.edit()).commit()
+            assertEquals(expected, ModuleSettingsSnapshot.readFrom(preferences))
+        }
     }
 
     @Test

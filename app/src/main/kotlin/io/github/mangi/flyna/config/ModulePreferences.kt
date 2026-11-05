@@ -35,6 +35,8 @@ internal object ModulePreferences {
     const val MIN_SHORTCUT_HOVER_DELAY_MS = 100
     const val MAX_SHORTCUT_HOVER_DELAY_MS = 2000
     const val SHORTCUT_HOVER_DELAY_STEP_MS = 50
+    const val KEY_HIDE_SYSTEM_SIDEBAR_UI = "hide_system_sidebar_ui"
+    const val DEFAULT_HIDE_SYSTEM_SIDEBAR_UI = false
     const val DEFAULT_ENABLED = false
     const val DEFAULT_CORNER_ENABLED = true
     const val DEFAULT_CORNER_ARC_LENGTH_DP = 84

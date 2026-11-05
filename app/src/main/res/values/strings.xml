@@ -170,4 +170,6 @@
     <string name="shortcut_hover_delay_title">Shortcuts 悬停时长</string>
     <string name="shortcut_hover_delay_summary">悬停在普通应用或分身图标上多久后显示快捷操作菜单</string>
     <string name="ms_value">%1$d 毫秒</string>
+    <string name="hide_system_sidebar_ui_title">隐藏系统侧边栏界面</string>
+    <string name="hide_system_sidebar_ui_summary">隐藏智能侧边栏浮标并释放其使用的边缘手势区域</string>
 </resources>
