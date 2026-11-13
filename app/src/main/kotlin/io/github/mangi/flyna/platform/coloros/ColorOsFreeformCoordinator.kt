@@ -405,6 +405,17 @@ internal class ColorOsFreeformCoordinator(
     private fun launchCommittedEntry(entry: RadialEntry, side: CornerSide) {
         if (!isGestureEnvironmentAllowed()) return
         val target = entry.target
+        if (target is PinnedTarget.Sidebar && target.kind == PinnedTarget.Kind.CloneApp && entry.shortcutSource != null) {
+            // Smart Sidebar 的 :ui 在菜单阶段没有可见窗口，Android 16 BAL 会拦截原生路由且仍上报成功。
+            // system_server 用目标用户的 PendingIntent 直启，避免分身小窗静默失败。
+            val clone = entry.shortcutSource
+            when (val result = launcher.launch(android.content.ComponentName(clone.packageName, clone.className), clone.userId)) {
+                FreeformLaunchResult.Started -> Unit
+                FreeformLaunchResult.TargetUnavailable -> logger(Log.WARN, "FREEFORM_CLONE_TARGET_UNAVAILABLE", null)
+                is FreeformLaunchResult.Failed -> logger(Log.WARN, result.diagnosticCode, result.cause)
+            }
+            return
+        }
         if (target is PinnedTarget.Sidebar) {
             val focus = focusedWindow() ?: return
             val rotation = context.getSystemService(android.hardware.display.DisplayManager::class.java)
