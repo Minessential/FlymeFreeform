@@ -245,6 +245,7 @@ internal fun PinnedAppsScreen(
                 PinnedStageCard(
                     displayed = displayed,
                     entryByTarget = entryByTarget,
+                    capacity = capacity,
                     enabled = state.canChangeSettings,
                     limitPulseTick = limitPulseTick,
                     onRemove = { target ->

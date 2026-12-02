@@ -3,6 +3,7 @@ package io.github.mangi.flyna.framework
 import io.github.mangi.flyna.config.RadialMenuSettings
 
 import android.annotation.SuppressLint
+import android.app.BroadcastOptions
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -189,8 +190,10 @@ internal class FrameworkConnectionRepository(private val context: Context) {
             putExtra(ModulePreferences.EXTRA_MODULE_ENABLED, settings.enabled)
         }
         try {
-            context.sendBroadcast(intent.setPackage("android"))
-            context.sendBroadcast(intent.setPackage("com.coloros.smartsidebar"))
+            // 接收端通过 sentFromUid 校验模块身份；未共享身份时排序通知会被拒收。
+            val options = BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
+            context.sendBroadcast(intent.setPackage("android"), null, options)
+            context.sendBroadcast(intent.setPackage("com.coloros.smartsidebar"), null, options)
         } catch (_: RuntimeException) {
             // Remote preference commit remains authoritative if a target process is unavailable.
         }

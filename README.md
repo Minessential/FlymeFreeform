@@ -69,6 +69,16 @@
 
 完整照搬另一套系统的界面，容易造成视觉与操作上的割裂；另建一套小窗能力，也会增加系统适配与后续维护的成本。因此，我们保留 Flyme 的交互巧思，同时沿用 ColorOS 的界面与窗口能力，让这份体验自然融入当前系统。
 
+## ADB 安装
+
+通过 ADB 安装已签名的模块 APK 时，应禁用增量安装，覆盖安装可保留现有配置：
+
+```sh
+adb install --no-incremental -r app/build/outputs/apk/release/Flyna-v0.2.0-signed.apk
+```
+
+增量安装的 APK 可能在开机早期尚未挂载，导致 LSPosed 无法向 `system_server` 加载模块，而稍后启动的 SystemUI 和桌面可以正常加载，表现为角落手势无法呼出菜单。更新 Hook 代码或从增量安装改为完整安装后，需要重启设备，让系统进程重新加载模块。
+
 ## 致谢
 
 - [Flyme](https://www.flyme.com/)：感谢其小窗细腻的设计与交互巧思。

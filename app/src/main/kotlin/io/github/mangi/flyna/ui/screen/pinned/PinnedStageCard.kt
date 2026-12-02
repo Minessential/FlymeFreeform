@@ -78,7 +78,6 @@ import top.yukonga.miuix.kmp.icon.glass.Close
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val STAGE_COLUMNS = 3
-private const val STAGE_ROWS = 2
 private val STAGE_COLUMN_GAP = 8.dp
 private val STAGE_ROW_GAP = 14.dp
 private val STAGE_CLIP_PADDING = 6.dp
@@ -87,14 +86,15 @@ private val STAGE_LABEL_GAP = 4.dp
 internal val PinnedIconSize = 48.dp
 
 /**
- * 顶部 3×2 固定槽位舞台。
+ * 顶部三列快捷项舞台，行数随容量和已保存的快捷项数量增长。
  * 采用 Jetpack Compose 官方 LazyVerticalGrid + Modifier.animateItem 挤开重排模型：
- * 底层固定 2×3 柔和占位块保证高度零跳动，顶层由官方布局动画驱动连续让位与弹性落位。
+ * 底层容量占位块保证增删时高度稳定，顶层由官方布局动画驱动连续让位与弹性落位。
  */
 @Composable
 internal fun PinnedStageCard(
     displayed: List<PinnedTarget>,
     entryByTarget: Map<PinnedTarget, SelectableEntry>,
+    capacity: Int,
     enabled: Boolean,
     limitPulseTick: Int,
     onRemove: (PinnedTarget) -> Unit,
@@ -146,8 +146,11 @@ internal fun PinnedStageCard(
 
     val labelHeight = with(density) { 16.sp.toDp() }
     val cellHeight = STAGE_ICON_BOX_SIZE + STAGE_LABEL_GAP + labelHeight
+    // 容量缩小时仍展示全部已保存项，确保超出扇形容量的项目也能移除和排序。
+    val slotCount = maxOf(capacity, displayed.size)
+    val rowCount = ((slotCount + STAGE_COLUMNS - 1) / STAGE_COLUMNS).coerceAtLeast(1)
     // 预留上下 STAGE_CLIP_PADDING，避免 LazyVerticalGrid 垂直裁剪切掉首行角标或拖拽放大边缘。
-    val stageHeight = cellHeight * STAGE_ROWS + STAGE_ROW_GAP + STAGE_CLIP_PADDING * 2
+    val stageHeight = cellHeight * rowCount + STAGE_ROW_GAP * (rowCount - 1) + STAGE_CLIP_PADDING * 2
 
     Card(
         modifier = modifier
@@ -166,6 +169,8 @@ internal fun PinnedStageCard(
         ) {
             StagePlaceholderGrid(
                 cellHeight = cellHeight,
+                slotCount = slotCount,
+                rowCount = rowCount,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = STAGE_CLIP_PADDING),
@@ -216,6 +221,8 @@ internal fun PinnedStageCard(
 @Composable
 private fun StagePlaceholderGrid(
     cellHeight: Dp,
+    slotCount: Int,
+    rowCount: Int,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MiuixTheme.colorScheme
@@ -229,12 +236,16 @@ private fun StagePlaceholderGrid(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(STAGE_ROW_GAP),
     ) {
-        repeat(STAGE_ROWS) {
+        repeat(rowCount) { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(STAGE_COLUMN_GAP),
             ) {
-                repeat(STAGE_COLUMNS) {
+                repeat(STAGE_COLUMNS) columns@{ column ->
+                    if (row * STAGE_COLUMNS + column >= slotCount) {
+                        Spacer(Modifier.weight(1f))
+                        return@columns
+                    }
                     Column(
                         modifier = Modifier
                             .weight(1f)
